@@ -1,20 +1,25 @@
 [project]
 name = "cmul8-invoice-extraction"
 version = "0.1.0"
-description = "Add your description here"
+description = "Development-only INV-CDIP OCR and grounded invoice proposals"
 readme = "README.md"
 authors = [
     { name = "Ram", email = "ram@example.com" }
 ]
 requires-python = ">=3.11"
-dependencies = []
-
-[project.scripts]
-cmul8-invoice-extraction = "cmul8_invoice_extraction:main"
+dependencies = [
+    "jsonschema>=4.26.0",
+    "pillow>=13.0.0",
+    "pymupdf>=1.26,<2",
+    "tesserocr==2.13.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
+
+[tool.uv]
+default-groups = ["prep"]
 
 [dependency-groups]
 prep = [

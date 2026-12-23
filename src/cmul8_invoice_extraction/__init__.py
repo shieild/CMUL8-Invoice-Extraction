@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from cmul8-invoice-extraction!")
+"""CMUL8 invoice baseline. Development documents only."""

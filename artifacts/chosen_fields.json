@@ -1,0 +1,7 @@
+[
+  {"field":"invoice_date","label":"Invoice_date","reason":"195 development invoices. Dates link invoices to accounting periods."},
+  {"field":"invoice_number","label":"Invoice_number","reason":"190 invoices. A document identifier that can contain letters and leading zeros."},
+  {"field":"total_amount","label":"total_amount","reason":"129 invoices. The full charge before any balance adjustments."},
+  {"field":"amount_due","label":"amount_due","reason":"88 invoices. The outstanding balance differs from the total on seven examples with both."},
+  {"field":"purchase_order","label":"Purchase_order","reason":"61 invoices. Links an invoice to an order and has more examples than tax or due date."}
+]
