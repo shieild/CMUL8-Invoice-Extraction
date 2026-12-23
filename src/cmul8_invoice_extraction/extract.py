@@ -1,4 +1,5 @@
-"""One fixed, keyword-based baseline. No reference data is read here."""
+"""Keyword baseline with an optional postal-box exclusion. No reference data."""
+import argparse
 from collections import defaultdict
 from datetime import datetime
 from decimal import Decimal
@@ -6,7 +7,8 @@ from itertools import groupby
 import re
 import time
 
-from .common import DEV, FIELDS, RUN, VERSION, digest, read_lines, save_json, save_lines, url
+from .common import (DEV, FIELDS, POSTAL_VERSION, RUN, VERSION, digest, prediction_dir,
+                     read_lines, save_json, save_lines, url)
 
 KEYS = {
     "invoice_number": r"\b(?:invoice|inv)\.?\s*(?:number|no\.?|#|num)?\b",
@@ -21,6 +23,9 @@ DATE = re.compile(
     rf"{MONTH}\s+\d{{1,2}},?\s+\d{{2,4}})", re.I)
 MONEY = re.compile(r"\$?(?:\d{1,3}(?:,\d{3})+|\d*)\.\d{2}")
 IDENTIFIER = re.compile(r"(?=.*\d)[a-zA-Z0-9][a-zA-Z0-9/-]{2,}")
+POSTAL_BOX = re.compile(
+    r"\b(?:p[.\s]*[o0]|post\s+office)[\s.,:-]*(?:b[o0]x|bax|bok)(?=\W|\d|$)"
+    r"(?:[\s.,:#-]*(?:no\.?\s*)?\d[\w/-]*)?", re.I)
 
 
 def normalize(field, raw):
@@ -49,14 +54,20 @@ def union(words):
             max(b[2] for b in boxes), max(b[3] for b in boxes)]
 
 
-def spans(words):
+def spans(words, *, exclude_po_box=False):
     """Locate keyword phrases and plausible values, keeping their OCR word offsets."""
     keys = defaultdict(list)
     candidates = defaultdict(list)
+    postal_words = set()
     for _, line in groupby(enumerate(words), key=lambda pair: pair[1]["line"]):
         items = list(line)
         text = " ".join(w["text"] for i, w in items)
         tokens = list(re.finditer(r"\S+", text))
+        if exclude_po_box:
+            # Mark just the address phrase. A valid PO can share this line.
+            for address in POSTAL_BOX.finditer(text):
+                postal_words.update(i for (i, _), t in zip(items, tokens)
+                                    if t.start() < address.end() and t.end() > address.start())
         for field, pattern in KEYS.items():
             for match in re.finditer(pattern, text, re.I):
                 if field == "invoice_date" and re.search(r"\bdue\s+$", text[:match.start()], re.I):
@@ -75,21 +86,26 @@ def spans(words):
                     raw = " ".join(w["text"] for w in words[i:end]).strip(" |:;_")
                     if DATE.fullmatch(raw):
                         candidates["date"].append((i, end, raw))
-    return keys, candidates
+    return keys, candidates, postal_words
 
 
-def propose(page):
+def propose(page, *, exclude_po_box=False):
     """Link values on the right or just below a keyword. Keep each occurrence once."""
     words = page.get("words", [])
-    keys, candidates = spans(words)
+    keys, candidates, postal_words = spans(words, exclude_po_box=exclude_po_box)
     width, height = page.get("width"), page.get("height")
     found = {}
     for field, anchors in keys.items():
         kind = "date" if field == "invoice_date" else "amount" if field in (
             "amount_due", "total_amount") else "id"
         for a, b, keyword in anchors:
+            if field == "purchase_order" and a in postal_words:
+                continue
             left, top, right, bottom = union(words[a:b])
             for i, end, raw in candidates[kind]:
+                # A different nearby label must not reuse a mailbox number.
+                if field == "purchase_order" and i in postal_words:
+                    continue
                 box = union(words[i:end])
                 x, y, x2, y2 = box
                 if words[i]["line"] == words[a]["line"] and b <= i < b+6:
@@ -109,7 +125,8 @@ def propose(page):
                     "id": doc, "field": field, "value": normalize(field, raw),
                     "raw": raw, "page": number, "box": box, "width": width, "height": height,
                     "word_span": [i, end], "keyword": keyword, "rule": rule,
-                    "distance": round(distance, 6), "version": VERSION, "selected": False,
+                    "distance": round(distance, 6),
+                    "version": POSTAL_VERSION if exclude_po_box else VERSION, "selected": False,
                 }
     return list(found.values())
 
@@ -118,8 +135,8 @@ def rank(proposal):
     return proposal["page"], proposal["distance"], proposal["word_span"]
 
 
-def extract(doc, pages):
-    proposals = [p for page in pages for p in propose(page)]
+def extract(doc, pages, *, exclude_po_box=False):
+    proposals = [p for page in pages for p in propose(page, exclude_po_box=exclude_po_box)]
     fields = dict.fromkeys(FIELDS)
     for field in FIELDS:
         options = [p for p in proposals if p["field"] == field]
@@ -131,6 +148,11 @@ def extract(doc, pages):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--exclude-po-box", action="store_true")
+    postal = parser.parse_args().exclude_po_box
+    target = prediction_dir(postal)
+    target.mkdir(parents=True, exist_ok=True)
     start = time.perf_counter()
     records, proposals = [], []
     groups = groupby(read_lines(RUN / "ocr.jsonl"), key=lambda row: row["id"])
@@ -138,15 +160,17 @@ def main():
         pages = list(group)
         if doc != expected or [p["page"] for p in pages] != list(range(1, int(DEV[doc]["pages"])+1)):
             raise ValueError("Missing or unexpected development pages")
-        record, candidates = extract(doc, pages)
+        record, candidates = extract(doc, pages, exclude_po_box=postal)
         records.append(record)
         proposals.extend(candidates)
-    save_lines(RUN / "extractions.jsonl", records)
-    save_lines(RUN / "proposals.jsonl", proposals)
-    save_json(RUN / "predictions.json", {
-        "version": VERSION, "documents": len(records), "proposals": len(proposals),
+    save_lines(target / "extractions.jsonl", records)
+    save_lines(target / "proposals.jsonl", proposals)
+    save_json(target / "predictions.json", {
+        "version": POSTAL_VERSION if postal else VERSION,
+        "documents": len(records), "proposals": len(proposals),
+        **({"ocr_sha256": digest(RUN / "ocr.jsonl")} if postal else {}),
         "extraction_seconds": round(time.perf_counter()-start, 3),
-        "sha256": {n: digest(RUN / n) for n in ("extractions.jsonl", "proposals.jsonl")},
+        "sha256": {n: digest(target / n) for n in ("extractions.jsonl", "proposals.jsonl")},
     })
     print(f"Saved {len(records)} records and {len(proposals)} proposals")
 

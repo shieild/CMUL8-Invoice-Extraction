@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data/inv-cdip"
 RUN = ROOT / os.getenv("CMUL8_RUN_DIR", "artifacts/development/baseline_v1")
 VERSION = "tesseract-rules-v1"
+POSTAL_VERSION = "tesseract-rules-v1-no-po-box"
 SPLIT_COMMIT = "70f5ad4c386235446ff071fc05b455c0b6046afd"
 SPLIT_SHA = "0c679e408e4a6b3f776eb64ea143fb1de6cb61b65de3297e5ef50a24ab815c35"
 SOURCE = "https://ucsf-idl-dataset.s3.us-east-1.amazonaws.com"
@@ -16,6 +17,11 @@ LABELS = {r["label"]: r["field"] for r in json.loads(
     (ROOT / "artifacts/chosen_fields.json").read_text(encoding="utf8")
 )}
 FIELDS = tuple(LABELS.values())
+
+
+def prediction_dir(exclude_po_box):
+    """Both variants read RUN's saved OCR. Never overwrite baseline predictions."""
+    return RUN.with_name(RUN.name + "_no_po_box") if exclude_po_box else RUN
 
 
 def digest(path):

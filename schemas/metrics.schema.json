@@ -4,7 +4,7 @@
   "type": "object",
   "properties": {
     "version": {
-      "const": "tesseract-rules-v1"
+      "enum": ["tesseract-rules-v1", "tesseract-rules-v1-no-po-box"]
     },
     "split": {
       "const": "development"

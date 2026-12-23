@@ -3,8 +3,8 @@ import argparse
 from collections import Counter, defaultdict
 import json
 
-from .common import (DATA, DEV, FIELDS, LABELS, RUN, SPLIT_COMMIT, SPLIT_SHA,
-                     VERSION, digest, read_lines, save_json, save_lines)
+from .common import (DATA, DEV, FIELDS, LABELS, POSTAL_VERSION, RUN, SPLIT_COMMIT, SPLIT_SHA,
+                     VERSION, digest, prediction_dir, read_lines, save_json, save_lines)
 from .extract import normalize
 
 IOU_THRESHOLD = 0.50
@@ -99,9 +99,14 @@ def summarize(counts):
     return {mode: metrics(counts, mode) for mode in ("value", "joint")}
 
 
-def load_predictions():
+def load_predictions(exclude_po_box=False):
+    target = prediction_dir(exclude_po_box)
     run = json.loads((RUN / "run.json").read_bytes())
-    info = json.loads((RUN / "predictions.json").read_bytes())
+    info = json.loads((target / "predictions.json").read_bytes())
+    if info["version"] != (POSTAL_VERSION if exclude_po_box else VERSION):
+        raise ValueError("Unexpected prediction version")
+    if exclude_po_box and info["ocr_sha256"] != run["ocr_sha256"]:
+        raise ValueError("The experiment must reuse baseline OCR")
     if (run["manifest_commit"], run["manifest_sha256"], run["split"]) != (
         SPLIT_COMMIT, SPLIT_SHA, "development"
     ):
@@ -109,13 +114,15 @@ def load_predictions():
     if digest(RUN / "ocr.jsonl") != run["ocr_sha256"]:
         raise ValueError("OCR changed")
     for name in ("extractions.jsonl", "proposals.jsonl"):
-        if digest(RUN / name) != info["sha256"][name]:
+        if digest(target / name) != info["sha256"][name]:
             raise ValueError(f"Modified {name}")
-    records = list(read_lines(RUN / "extractions.jsonl"))
+    records = list(read_lines(target / "extractions.jsonl"))
     if [row["id"] for row in records] != list(DEV):
         raise ValueError("Expected every development document once in manifest order")
     selected = {}
-    for p in read_lines(RUN / "proposals.jsonl"):
+    for p in read_lines(target / "proposals.jsonl"):
+        if p["version"] != info["version"]:
+            raise ValueError("Proposal version mismatch")
         if p["id"] not in DEV or p["field"] not in FIELDS:
             raise ValueError("Unknown document or field")
         key = p["id"], p["field"]
@@ -130,8 +137,8 @@ def load_predictions():
     return run, info, records, selected
 
 
-def evaluate():
-    run, info, records, selected = load_predictions()
+def evaluate(exclude_po_box=False):
+    run, info, records, selected = load_predictions(exclude_po_box)
     first = {p["id"]: p for p in read_lines(RUN / "ocr.jsonl") if p["page"] == 1}
     totals = defaultdict(Counter)
     breakdown = defaultdict(Counter)
@@ -162,7 +169,7 @@ def evaluate():
         disagreements.append({"id": doc, "disagreements": errors})
 
     results = {
-        "version": VERSION, "split": "development", "iou_threshold": IOU_THRESHOLD,
+        "version": info["version"], "split": "development", "iou_threshold": IOU_THRESHOLD,
         "manifest_commit": SPLIT_COMMIT, "manifest_sha256": SPLIT_SHA,
         "prediction_sha256": info["sha256"], "scored": len(records),
         **{key: run[key] for key in ("attempted", "completed", "failed", "ocr_seconds", "peak_gpu_memory_mib")},
@@ -177,10 +184,11 @@ def evaluate():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--exclude-po-box", action="store_true")
     parser.add_argument("--check", action="store_true", help="Compare with saved scores, without writing")
     args = parser.parse_args()
-    results, disagreements = evaluate()
-    target = RUN / "scoring"
+    results, disagreements = evaluate(args.exclude_po_box)
+    target = prediction_dir(args.exclude_po_box) / "scoring"
     if args.check:
         if (results != json.loads((target / "metrics.json").read_bytes()) or
                 disagreements != list(read_lines(target / "disagreements.jsonl"))):

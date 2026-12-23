@@ -73,7 +73,7 @@
       "minimum": 0
     },
     "version": {
-      "const": "tesseract-rules-v1"
+      "enum": ["tesseract-rules-v1", "tesseract-rules-v1-no-po-box"]
     },
     "selected": {
       "type": "boolean"

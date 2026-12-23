@@ -4,7 +4,11 @@
   "type": "object",
   "properties": {
     "version": {
-      "const": "tesseract-rules-v1"
+      "enum": ["tesseract-rules-v1", "tesseract-rules-v1-no-po-box"]
+    },
+    "ocr_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     },
     "documents": {
       "type": "integer",
@@ -44,5 +48,7 @@
     "extraction_seconds",
     "sha256"
   ],
+  "if": {"properties": {"version": {"const": "tesseract-rules-v1-no-po-box"}}},
+  "then": {"required": ["ocr_sha256"]},
   "additionalProperties": false
 }

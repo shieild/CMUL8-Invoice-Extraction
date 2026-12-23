@@ -1,10 +1,11 @@
 """Validate the saved development files without a PDF, model or annotation."""
+import argparse
 from collections import Counter, defaultdict
 import json
 
 from jsonschema import Draft202012Validator
 
-from .common import DEV, FIELDS, ROOT, RUN, read_lines, url
+from .common import DEV, FIELDS, ROOT, RUN, prediction_dir, read_lines, url
 from .extract import extract, union
 from .score import load_predictions
 
@@ -36,10 +37,14 @@ def check_proposal(p, page):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--exclude-po-box", action="store_true")
+    postal = parser.parse_args().exclude_po_box
+    target = prediction_dir(postal)
     chosen = json.loads((ROOT / "artifacts/chosen_fields.json").read_bytes())
     schema("chosen_fields").validate(chosen)
     require(len(set(FIELDS)) == 5, "Duplicate field or reference label")
-    run, info, records, selected = load_predictions()
+    run, info, records, selected = load_predictions(postal)
     schema("run").validate(run)
     schema("predictions").validate(info)
     page_schema, record_schema, proposal_schema = map(schema, ("ocr_page", "extraction", "proposal"))
@@ -63,7 +68,7 @@ def main():
 
     ids = set()
     proposals = defaultdict(list)
-    for p in read_lines(RUN / "proposals.jsonl"):
+    for p in read_lines(target / "proposals.jsonl"):
         proposal_schema.validate(p)
         require(p["proposal_id"] not in ids, "Duplicate proposal ID")
         ids.add(p["proposal_id"])
@@ -76,11 +81,13 @@ def main():
         require(record["fileurl"] == url(doc), "Source mismatch")
         source = [pages[doc, i+1] for i in range(int(DEV[doc]["pages"]))]
         # Replay the cheap rules to detect missing candidates or changed rankings.
-        require(extract(doc, source) == (record, proposals[doc]), f"Rule replay differs for {doc}")
+        replay = extract(doc, source, exclude_po_box=postal)
+        require(replay == (record, proposals[doc]), f"Rule replay differs for {doc}")
 
-    report = RUN / "scoring"
+    report = target / "scoring"
     metrics = json.loads((report / "metrics.json").read_bytes())
     schema("metrics").validate(metrics)
+    require(metrics["version"] == info["version"], "Score version mismatch")
     require(metrics["prediction_sha256"] == info["sha256"], "Scores refer to different outputs")
     require(metrics["scored"] == len(DEV), "Scored document count")
     disagreements = list(read_lines(report / "disagreements.jsonl"))
