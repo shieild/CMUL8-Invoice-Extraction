@@ -1,6 +1,6 @@
 # CMUL8 invoice understanding · development experiments
 
-**First human review recorded.** Nine pages across seven invoices have a [full export](artifacts/review/round_01/export.json), [change log](artifacts/review/round_01/changes.jsonl) and [summary](artifacts/review/round_01/review.json). The export passes structural checks. Task 5 needs a manual recheck because a date replaced the invoice number. Keep this snapshot unchanged. See the [walkthrough](label_studio/REVIEW.md) and [local project](http://127.0.0.1:8091/projects/1/data).
+**Human review, round 2.** The [export](artifacts/review/round_02/export.json), [change log](artifacts/review/round_02/changes.jsonl) and [summary](artifacts/review/round_02/review.json) cover nine pages from seven invoices. Only Task 5 changed since [round 1](artifacts/review/round_01/). Its invoice number and date now match the scan. Both printed date occurrences are marked. The invoice amount still needs review. See the [walkthrough](label_studio/REVIEW.md) and [local project](http://127.0.0.1:8091/projects/1/data).
 
 **Recommended development run** — [refined_200](artifacts/development/baseline_v1_trials/refined_200/) reached 58.03% value F1 and 52.01% joint F1. It keeps the PO Box filter, rejects weights, searches by position, checks repeated answers on page 1 and expands tight rectangles. The [comparison report](reports/improvements.md) explains why we kept the 200 dpi OCR. The first baseline remains the default for reproducing earlier work.
 
