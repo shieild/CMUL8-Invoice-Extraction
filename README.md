@@ -1,5 +1,7 @@
 # CMUL8 invoice understanding · development experiments
 
+**Ready for human review.** Open the [Label Studio walkthrough](label_studio/REVIEW.md) for login, nine suggested page tasks, editing instructions, required screenshots and export commands. The [project](http://127.0.0.1:8091/projects/1/data) is local to this computer. No annotations have been submitted during preparation.
+
 **Recommended development run** — [refined_200](artifacts/development/baseline_v1_trials/refined_200/) reached 58.03% value F1 and 52.01% joint F1. It keeps the PO Box filter, rejects weights, searches by position, checks repeated answers on page 1 and expands tight rectangles. The [comparison report](reports/improvements.md) explains why we kept the 200 dpi OCR. The first baseline remains the default for reproducing earlier work.
 
 ## Check the development experiments
@@ -136,4 +138,27 @@ The [manifest](splits/manifest.csv) and [similar pairs](splits/similar_pairs.csv
 - [Data contracts](DATA_CONTRACTS.md) describe the [schemas](schemas/), selection, normalization, coordinate conventions and scoring rules.
 - [Saved words](artifacts/development/baseline_v1/ocr.jsonl), [error log](artifacts/development/baseline_v1/errors.jsonl), [document extractions](artifacts/development/baseline_v1/extractions.jsonl), [grounded proposals](artifacts/development/baseline_v1/proposals.jsonl) and [prediction fingerprints](artifacts/development/baseline_v1/predictions.json) belong to this baseline.
 - [Scores](artifacts/development/baseline_v1/scoring/metrics.json) and [document disagreements](artifacts/development/baseline_v1/scoring/disagreements.jsonl) are separated from predictions. Original development references remain in `data/inv-cdip/annotation/`.
-- [Agent traces](agent_traces/) contain a redacted local session snapshot. Future review artifacts, test baseline and final test outputs must have their own directories. No review data or test predictions are included in this stage.
+- [Agent traces](agent_traces/) contain redacted local session excerpts. Human exports and test predictions are pending.
+
+## Label Studio setup and replay
+
+The [page builder and review processor](src/cmul8_invoice_extraction/label.py) use the locked project environment. The [configuration](label_studio/config.xml) connects each rectangle to one editable value. [Import JSON](label_studio/tasks.json) contains all 296 development pages and the 532 selected suggestions. The [original 1,000 candidates](artifacts/development/baseline_v1_trials/refined_200/proposals.jsonl) remain unchanged. Images, credentials and the SQLite database live only under ignored `data/`.
+
+Use the existing setup instructions for the main Python 3.11 environment and development PDFs. On a new Windows checkout, run these commands from the repository root. Label Studio 1.23.2 uses its own [pinned environment](label_studio/requirements.txt) to avoid changing the extraction dependencies.
+
+```powershell
+python -m uv sync --locked
+python -m uv run --locked python -m cmul8_invoice_extraction.label build
+python -m uv run --locked python -m cmul8_invoice_extraction.label check
+python -m uv venv --python 3.11 data/ls-env
+python -m uv pip install --python data/ls-env/Scripts/python.exe -r label_studio/requirements.txt
+.\data\ls-env\Scripts\python.exe label_studio/start.py
+```
+
+The [launcher](label_studio/start.py) starts a loopback-only server on port 8091. After a reboot run only the last line to reopen the saved database. Keep the terminal running. Once the login page responds, run the [import and live check](label_studio/import_project.py) in a second terminal.
+
+```powershell
+.\data\ls-env\Scripts\python.exe label_studio/import_project.py
+```
+
+The script creates a project and registers the image subdirectory. It only imports into an empty project and checks every saved prediction and image hash on repeat runs. Do not sync image storage or reimport tasks manually. Read the [contracts](DATA_CONTRACTS.md#label-studio-development-review) and use the [review guide](label_studio/REVIEW.md) after setup. Future human outputs belong in `artifacts/review/round_01/` and authorized screenshot evidence in `evidence/label_studio/`. No solution freeze or test run has occurred.
