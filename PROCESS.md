@@ -2,7 +2,7 @@
 
 ## Scope and sources
 
-This stage covers the labeled documents and a development/test split only. No OCR, model work, Label Studio or evaluation was run. Keep the test annotations sealed during development.
+This log covers dataset preparation, the frozen split and development-only annotation exploration. No OCR, model work, Label Studio or evaluation was run. Keep the test annotations sealed during development.
 
 The source is [Salesforce's INV-CDIP release](https://github.com/salesforce/inv-cdip/tree/80a7c2cfb6838f4a02d04257444b528837d6fda9) by Gao et al., *Field Extraction from Forms with Unlabeled Data* (2022). Its [download script](https://github.com/salesforce/inv-cdip/blob/80a7c2cfb6838f4a02d04257444b528837d6fda9/download_data.py) maps the **labeled** option to `test_set.txt`. That file supplies our entire population. Our 150 test IDs are a new assignment split. The unlabeled list and corpus were never fetched. The [release terms](https://github.com/salesforce/inv-cdip#license) say CC BY-NC 4.0 for the dataset and refer readers to [UCSF's separate copyright guidance](https://www.industrydocuments.ucsf.edu/help/copyright/) for underlying documents. Keep the scans and annotations private.
 
@@ -80,4 +80,81 @@ Elapsed from the first project inspection through full validation was **9 minute
 
 **10:51:45** · Committed the split locally on main as `70f5ad4`. Total elapsed time from inspection to the freeze and post-commit check was **9 minutes 46 seconds**. `git status --short --branch` was clean, `git ls-files --eol splits` confirmed LF in both CSVs and `python scripts\check_split.py` passed again. This final log entry was recorded after the freeze.
 
-Stop here. For a future stage, start by selecting only the 200 development IDs from the manifest. Do not browse the shared annotation directory for examples. The test files are logically held out and remain on disk alongside the development files.
+## Follow-up checks after freezing
+
+These checks took place on 23 December 2026. Earlier checks have start times but incomplete end times, so they are excluded from the elapsed time for saving the exploration below.
+
+### Split review, started at 11:04:18 IST
+
+Recomputing the original comparisons in a temporary directory reproduced both CSVs exactly. Of the 568 links, 190 passed the perceptual hash rule, 219 the layout rule and 505 the ORB rule. These counts overlap. None of the recorded links cross the split.
+
+**Open issue.** ORB searches for matches from one image to another, and reversing the search can change the count. As an extra check, I used `compare_patches()` on the 30,000 development/test pairs in the opposite direction. Two pairs reached the 20-match cutoff only in reverse.
+
+| Development | Test | Original count | Reverse count |
+| --- | --- | ---: | ---: |
+| `hmfk0009` | `knfk0009` | 19 | 21 |
+| `tkkk0010` | `zfvb0105` | 18 | 20 |
+
+An additional image comparison using SIFT to align corresponding points showed weak whole-page agreement for the first pair. For the second, the upper half matched much better than the lower half. Shared form elements could explain these similarities. Neither pair is a confirmed duplicate. I kept both findings separate from the frozen links. The exploration cells summarize the frozen comparison results and do not repeat this extra image search.
+
+### Page availability, started at 11:09:10 IST
+
+I checked the PDF fingerprints and page counts against the manifest and rendered every page in memory at 200 dpi with PDFium. All 541 pages rendered, with 539 distinct pixel fingerprints. No identical page occurred in different documents. The preparation script still saves only the first page as a PNG.
+
+| Split | PDFs | Multi-page PDFs | All pages | Additional pages without separate annotations |
+| --- | ---: | ---: | ---: | ---: |
+| Development | 200 | 45 | 296 | 96 |
+| Test | 150 | 29 | 245 | 95 |
+| Total | 350 | 74 | 541 | 191 |
+
+The [paper, section 4.1](https://arxiv.org/pdf/2110.04282) describes keeping the first page. The upstream renderer sets `last_page=1`. I verified the 350 JSON filenames and file fingerprints against the pinned release and checked structural key names. There is no page index or separate annotation file for later pages. For the assignment's every-page requirement, future processing must iterate through the original PDFs, keeping each page with its document and recording the page number. An unlabeled page provides no evidence that a field is absent.
+
+## Development exploration
+
+### How to reproduce
+
+[scripts/explore_dataset.py](scripts/explore_dataset.py) contains 13 Python cells marked with `# %%`. Run them from top to bottom in a Python interactive window with the project environment, or run the following from the project root in PowerShell after preparation.
+
+```powershell
+python scripts\check_split.py
+.\.venv\Scripts\python.exe scripts\explore_dataset.py
+git diff --exit-code 70f5ad4 -- splits
+```
+
+The first cell checks both frozen fingerprints before reading any annotation. Cells 2–3 use the CSVs for page and group counts. Cells 4–7 load only development JSONs and check annotation structure, field coverage and amounts. Cells 8–13 show five development examples. The terminal prints values and coordinates. Interactive cells also display annotated first pages. Keep these outputs private. No files are generated by the script.
+
+### Reading the annotations
+
+At 11:15:55 IST I began inspecting examples from five different development groups. I chose scans with matching image dimensions that together illustrate all seven fields. This was a teaching sample. Coverage below uses all 200 development invoices.
+
+- `ffcy0002` has three pages and shows how the invoice number and purchase order are stored on page one.
+- `lzfw0051` has separate boxes for total and amount due, even though their values agree.
+- `fxxp0137` has a tax value with a null printed key.
+- `hgcf0145` illustrates why invoice numbers stay as strings to preserve leading zeros.
+- `mkhn0043` distinguishes the invoice date from the due date.
+
+In each `Fields` entry, `key.tag` is the printed caption, `value.label` identifies the field and `value.tag` is the supplied answer. A `bbox` runs from the top-left corner `(xmin, ymin)` to the bottom-right corner `(xmax, ymax)` in pixels. The origin is the image's top left. The script draws caption boxes in blue and answer boxes in orange.
+
+Across development, 18 entries have a null key and no key box. All required boxes have positive area and fit inside the declared dimensions. The PNG dimensions exactly matched the annotation dimensions for 162 documents. Another 19 were one pixel wider, 7 one pixel taller and 12 both. The example function scales coordinates to the displayed image without modifying the original annotations.
+
+### Field choice
+
+I counted a field once per document when it had a nonblank annotated value. One invoice has two distinct invoice date annotations. Keeping both entries and counting that document once explains the difference between 712 entries and 711 document-field combinations.
+
+| Official label | Development PDFs | Missing annotation | Coverage | Visual groups represented |
+| --- | ---: | ---: | ---: | ---: |
+| `Invoice_date` | 195 | 5 | 97.5% | 115 |
+| `Invoice_number` | 190 | 10 | 95.0% | 115 |
+| `total_amount` | 129 | 71 | 64.5% | 86 |
+| `amount_due` | 88 | 112 | 44.0% | 45 |
+| `Purchase_order` | 61 | 139 | 30.5% | 30 |
+| `total_tax_amount` | 32 | 168 | 16.0% | 15 |
+| `due_date` | 16 | 184 | 8.0% | 15 |
+
+I recommend the first five fields by individual coverage. Together they include identifiers, dates and amounts and account for 663 of 711 annotated document-field combinations (93.2%). Only 11 invoices have all five. Of the others, 55 have four, 120 have three and 14 have two. An alternative that replaces amount due with tax yields 15 complete examples but only 32 tax examples overall. Individual field coverage was the priority. An unannotated field may still be printed on the invoice.
+
+For the two money fields, 103 invoices have only total, 62 only amount due, 26 both and 9 neither. Among the 26 with both, 19 are numerically equal after removing currency and grouping characters and 7 differ. Keep these fields separate. Original value strings remain intact.
+
+### Time and validation
+
+**11:23:35.8–11:25:59.0 IST, 23 December 2026** · About 2 minutes 23 seconds elapsed from inspection through saving the exploration, updating these findings and rerunning validation. This excludes the earlier exploratory sessions and this timing note. The script ran successfully in the terminal. I also executed the cells in sequence from the project root and from `scripts/` with a temporary Python audit hook that would reject attempts to open non-development data. Each run accessed exactly 200 development JSON files and 200 development PNGs and produced five in-memory previews. I checked the cell results without launching an editor. Both CSV fingerprints matched the freeze commit and the split check passed. No OCR or test evaluation was performed.
