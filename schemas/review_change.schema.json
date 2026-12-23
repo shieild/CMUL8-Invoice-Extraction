@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "task": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "annotation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "document": {
+      "type": "string",
+      "minLength": 1
+    },
+    "page": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "proposal_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "region_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "action": {
+      "enum": [
+        "accepted",
+        "rejected",
+        "corrected",
+        "added"
+      ]
+    },
+    "before": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "field": {
+              "enum": [
+                "invoice_date",
+                "invoice_number",
+                "amount_due",
+                "total_amount",
+                "purchase_order"
+              ]
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1
+            },
+            "box": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "minItems": 4,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "field",
+            "value",
+            "box"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "after": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "field": {
+              "enum": [
+                "invoice_date",
+                "invoice_number",
+                "amount_due",
+                "total_amount",
+                "purchase_order"
+              ]
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1
+            },
+            "box": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "minItems": 4,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "field",
+            "value",
+            "box"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "task",
+    "annotation",
+    "document",
+    "page",
+    "proposal_id",
+    "region_id",
+    "action",
+    "before",
+    "after"
+  ],
+  "additionalProperties": false
+}

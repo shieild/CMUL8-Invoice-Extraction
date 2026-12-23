@@ -1,0 +1,20 @@
+<View>
+  <Header value="$title"/>
+  <View style="display:flex;gap:12px;align-items:flex-start">
+    <View style="width:74%">
+      <Image name="scan" value="$image" zoom="true" zoomControl="true" rotateControl="false"/>
+    </View>
+    <View style="width:25%;position:sticky;top:0">
+      <Header value="Invoice fields"/>
+      <RectangleLabels name="field" toName="scan" canRotate="false">
+        <Label value="invoice_date" background="#00A896"/>
+        <Label value="invoice_number" background="#6082F6"/>
+        <Label value="total_amount" background="#E99820"/>
+        <Label value="amount_due" background="#C46ADD"/>
+        <Label value="purchase_order" background="#E56264"/>
+      </RectangleLabels>
+      <Header value="Value of selected box"/>
+      <TextArea name="value" toName="scan" perRegion="true" required="true" editable="true" rows="2" maxSubmissions="1" placeholder="Type the value and press Add"/>
+    </View>
+  </View>
+</View>

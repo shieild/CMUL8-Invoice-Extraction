@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "document": {
+          "type": "string",
+          "minLength": 1
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "queue": {
+          "enum": [
+            "other",
+            "review"
+          ]
+        },
+        "image": {
+          "pattern": "^/data/local-files/\\?d=pages/[a-z0-9]+-p[0-9]+\\.png$",
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "key",
+        "document",
+        "page",
+        "width",
+        "height",
+        "queue",
+        "image",
+        "sha256",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "to_name": {
+                          "const": "scan"
+                        },
+                        "type": {
+                          "const": "rectanglelabels"
+                        },
+                        "from_name": {
+                          "const": "field"
+                        },
+                        "original_width": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "original_height": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "value": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "y": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "width": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "height": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "rectanglelabels": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "invoice_date",
+                                  "invoice_number",
+                                  "amount_due",
+                                  "total_amount",
+                                  "purchase_order"
+                                ]
+                              },
+                              "minItems": 1,
+                              "maxItems": 1
+                            }
+                          },
+                          "required": [
+                            "x",
+                            "y",
+                            "width",
+                            "height",
+                            "rectanglelabels"
+                          ],
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "to_name",
+                        "type",
+                        "from_name",
+                        "original_width",
+                        "original_height",
+                        "value"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "to_name": {
+                          "const": "scan"
+                        },
+                        "type": {
+                          "const": "textarea"
+                        },
+                        "from_name": {
+                          "const": "value"
+                        },
+                        "value": {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "minItems": 1,
+                              "maxItems": 1
+                            }
+                          },
+                          "required": [
+                            "text"
+                          ],
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "to_name",
+                        "type",
+                        "from_name",
+                        "value"
+                      ],
+                      "additionalProperties": true
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "was_cancelled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "result",
+          "was_cancelled"
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "required": [
+    "id",
+    "data",
+    "annotations"
+  ],
+  "additionalProperties": true
+}
