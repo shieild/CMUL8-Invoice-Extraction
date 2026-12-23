@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Disagreements",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z]{4}[0-9]{4}$"
+    },
+    "disagreements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "enum": [
+              "invoice_date",
+              "invoice_number",
+              "total_amount",
+              "amount_due",
+              "purchase_order"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "ocr_or_segmentation",
+              "unannotated_field",
+              "missed_readable_value",
+              "wrong_page",
+              "low_iou",
+              "wrong_selection",
+              "extra_reference"
+            ]
+          },
+          "prediction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proposal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "box": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "minItems": 4,
+                "maxItems": 4
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "box": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "minItems": 4,
+                  "maxItems": 4
+                },
+                "page": {
+                  "const": 1
+                }
+              },
+              "required": [
+                "value",
+                "box",
+                "page"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "ocr_at_reference": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "matched_value_iou": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "field",
+          "reason",
+          "prediction",
+          "proposal_id",
+          "page",
+          "box",
+          "references",
+          "ocr_at_reference",
+          "matched_value_iou"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "disagreements"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chosen Fields",
+  "type": "array",
+  "minItems": 5,
+  "maxItems": 5,
+  "uniqueItems": true,
+  "items": {
+    "type": "object",
+    "properties": {
+      "field": {
+        "enum": [
+          "invoice_date",
+          "invoice_number",
+          "total_amount",
+          "amount_due",
+          "purchase_order"
+        ]
+      },
+      "label": {
+        "type": "string",
+        "minLength": 1
+      },
+      "reason": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "required": [
+      "field",
+      "label",
+      "reason"
+    ],
+    "additionalProperties": false
+  }
+}

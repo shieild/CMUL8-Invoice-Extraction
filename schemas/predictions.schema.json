@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Predictions",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "tesseract-rules-v1"
+    },
+    "documents": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "proposals": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "extraction_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "sha256": {
+      "type": "object",
+      "properties": {
+        "extractions.jsonl": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "proposals.jsonl": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "extractions.jsonl",
+        "proposals.jsonl"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version",
+    "documents",
+    "proposals",
+    "extraction_seconds",
+    "sha256"
+  ],
+  "additionalProperties": false
+}

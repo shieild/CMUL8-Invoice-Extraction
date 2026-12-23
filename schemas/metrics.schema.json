@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Metrics",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "tesseract-rules-v1"
+    },
+    "split": {
+      "const": "development"
+    },
+    "iou_threshold": {
+      "const": 0.5
+    },
+    "manifest_commit": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "manifest_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "prediction_sha256": {
+      "type": "object",
+      "properties": {
+        "extractions.jsonl": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "proposals.jsonl": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "extractions.jsonl",
+        "proposals.jsonl"
+      ],
+      "additionalProperties": false
+    },
+    "scored": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "attempted": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "completed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "failed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "ocr_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "peak_gpu_memory_mib": {
+      "type": "number",
+      "minimum": 0
+    },
+    "extraction_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "per_field": {
+      "type": "object",
+      "properties": {
+        "invoice_date": {
+          "$ref": "#/$defs/scores"
+        },
+        "invoice_number": {
+          "$ref": "#/$defs/scores"
+        },
+        "total_amount": {
+          "$ref": "#/$defs/scores"
+        },
+        "amount_due": {
+          "$ref": "#/$defs/scores"
+        },
+        "purchase_order": {
+          "$ref": "#/$defs/scores"
+        }
+      },
+      "required": [
+        "invoice_date",
+        "invoice_number",
+        "total_amount",
+        "amount_due",
+        "purchase_order"
+      ],
+      "additionalProperties": false
+    },
+    "micro": {
+      "$ref": "#/$defs/scores"
+    },
+    "breakdown": {
+      "type": "object",
+      "properties": {
+        "single_page": {
+          "$ref": "#/$defs/group"
+        },
+        "multi_page": {
+          "$ref": "#/$defs/group"
+        },
+        "linked": {
+          "$ref": "#/$defs/group"
+        },
+        "singleton": {
+          "$ref": "#/$defs/group"
+        }
+      },
+      "required": [
+        "single_page",
+        "multi_page",
+        "linked",
+        "singleton"
+      ],
+      "additionalProperties": false
+    },
+    "diagnostic_counts": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "ocr_or_segmentation",
+          "unannotated_field",
+          "missed_readable_value",
+          "wrong_page",
+          "low_iou",
+          "wrong_selection",
+          "extra_reference"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "required": [
+    "version",
+    "split",
+    "iou_threshold",
+    "manifest_commit",
+    "manifest_sha256",
+    "prediction_sha256",
+    "scored",
+    "attempted",
+    "completed",
+    "failed",
+    "ocr_seconds",
+    "peak_gpu_memory_mib",
+    "extraction_seconds",
+    "per_field",
+    "micro",
+    "breakdown",
+    "diagnostic_counts"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "metric": {
+      "type": "object",
+      "properties": {
+        "correct": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incorrect": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "precision": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "recall": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "f1": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "correct",
+        "incorrect",
+        "missed",
+        "precision",
+        "recall",
+        "f1"
+      ],
+      "additionalProperties": false
+    },
+    "scores": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/metric"
+        },
+        "joint": {
+          "$ref": "#/$defs/metric"
+        }
+      },
+      "required": [
+        "value",
+        "joint"
+      ],
+      "additionalProperties": false
+    },
+    "group": {
+      "type": "object",
+      "properties": {
+        "documents": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "value": {
+          "$ref": "#/$defs/metric"
+        },
+        "joint": {
+          "$ref": "#/$defs/metric"
+        }
+      },
+      "required": [
+        "documents",
+        "value",
+        "joint"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Run",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "tesseract-rules-v1"
+    },
+    "split": {
+      "const": "development"
+    },
+    "manifest_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "manifest_commit": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "started_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "dpi": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "tesseract": {
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "const": "eng"
+    },
+    "model_commit": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "model_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "psm": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "oem": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "python": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pymupdf": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tesserocr": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workers": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "peak_gpu_memory_mib": {
+      "type": "number",
+      "minimum": 0
+    },
+    "attempted": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "completed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "failed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "ocr_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "ocr_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "version",
+    "split",
+    "manifest_sha256",
+    "manifest_commit",
+    "started_utc",
+    "dpi",
+    "tesseract",
+    "language",
+    "model_commit",
+    "model_sha256",
+    "psm",
+    "oem",
+    "python",
+    "pymupdf",
+    "tesserocr",
+    "workers",
+    "peak_gpu_memory_mib",
+    "attempted",
+    "completed",
+    "failed",
+    "ocr_seconds",
+    "ocr_sha256"
+  ],
+  "additionalProperties": false
+}

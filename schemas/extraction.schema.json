@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Extraction",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z]{4}[0-9]{4}$"
+    },
+    "filename": {
+      "type": "string",
+      "pattern": "^[a-z]{4}[0-9]{4}\\.pdf$"
+    },
+    "fileurl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "fields": {
+      "type": "object",
+      "properties": {
+        "invoice_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "invoice_number": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "total_amount": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amount_due": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "purchase_order": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "invoice_date",
+        "invoice_number",
+        "total_amount",
+        "amount_due",
+        "purchase_order"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "filename",
+    "fileurl",
+    "fields"
+  ],
+  "additionalProperties": false
+}
