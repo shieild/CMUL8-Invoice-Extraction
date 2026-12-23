@@ -1,4 +1,34 @@
-# CMUL8 invoice understanding · development baseline
+# CMUL8 invoice understanding · development experiments
+
+**Recommended development run** — [refined_200](artifacts/development/baseline_v1_trials/refined_200/) reached 58.03% value F1 and 52.01% joint F1. It keeps the PO Box filter, rejects weights, searches by position, checks repeated answers on page 1 and expands tight rectangles. The [comparison report](reports/improvements.md) explains why we kept the 200 dpi OCR. The first baseline remains the default for reproducing earlier work.
+
+## Check the development experiments
+
+Run from the repository root after setup. Validation uses saved artifacts. Scoring and the comparison also need the local development annotations.
+
+```powershell
+python -m uv run --locked python -m cmul8_invoice_extraction.validate --trial refined_200
+python -m uv run --locked python -m cmul8_invoice_extraction.score --check --trial refined_200
+python -m uv run --locked python notebooks/04_improvements.py
+python -m uv run --locked python -m unittest discover -s tests -v
+```
+
+To regenerate all nine new experiments from local development PDFs, use a fresh output path. The following commands save the two OCR inputs once and reuse them. Omit the first OCR command if that fresh workspace already contains baseline OCR. Writers refuse to replace existing files.
+
+```powershell
+$env:CMUL8_RUN_DIR = 'data/replay_v2'
+python -m uv run --locked python -m cmul8_invoice_extraction.ocr
+python -m uv run --locked python -m cmul8_invoice_extraction.ocr --clean
+foreach ($trial in 'weight','clean','boxes','page','nearby','combined','combined_200','refined','refined_200') {
+    python -m uv run --locked python -m cmul8_invoice_extraction.extract --trial $trial
+    python -m uv run --locked python -m cmul8_invoice_extraction.score --trial $trial
+    python -m uv run --locked python -m cmul8_invoice_extraction.validate --trial $trial
+    python -m uv run --locked python -m cmul8_invoice_extraction.score --check --trial $trial
+}
+Remove-Item Env:CMUL8_RUN_DIR
+```
+
+## Original baseline
 
 This is the first local OCR baseline for [Salesforce INV-CDIP](https://github.com/salesforce/inv-cdip). It reads every page with Tesseract, finds plausible answers near printed keywords and saves the words that support each answer. No external inference service is used.
 
