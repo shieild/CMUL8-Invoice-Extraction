@@ -78,4 +78,6 @@ The last command regenerates local PNGs and recomputes both CSVs in memory. It f
 
 Elapsed from the first project inspection through full validation was **9 minutes 29 seconds**. For the first local commit I staged the project scaffold and preparation files explicitly with `git add --`, reviewed `git diff --cached --stat`, ran `git diff --cached --check` and confirmed `git ls-files data` was empty. Git warned about Windows line endings for ordinary text files. The CSVs are explicitly set to LF. The freeze commit uses `git commit -m "Freeze verified INV-CDIP split of 200 development and 150 test documents"`.
 
+**10:51:45** · Committed the split locally on main as `70f5ad4`. Total elapsed time from inspection to the freeze and post-commit check was **9 minutes 46 seconds**. `git status --short --branch` was clean, `git ls-files --eol splits` confirmed LF in both CSVs and `python scripts\check_split.py` passed again. This final log entry was recorded after the freeze.
+
 Stop here. For a future stage, start by selecting only the 200 development IDs from the manifest. Do not browse the shared annotation directory for examples. The test files are logically held out and remain on disk alongside the development files.
