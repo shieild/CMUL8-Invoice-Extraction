@@ -1,0 +1,83 @@
+# CMUL8 invoice understanding · development baseline
+
+This is the first local OCR baseline for [Salesforce INV-CDIP](https://github.com/salesforce/inv-cdip). It reads every page with Tesseract, finds plausible answers near printed keywords and saves the words that support each answer. No external inference service is used.
+
+**Current scope** — development only. The first saved predictions are in commit `1596c1f`, before scoring. There is no improved system, final solution freeze, test run, Label Studio review or demo yet.
+
+## Development results
+
+All 200 PDFs completed, covering 296 pages. The rules selected 535 answers from 990 proposed occurrences. Whole-run micro scores pool the counts across the five fields.
+
+| Measure | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: |
+| Normalized value | 53.08% | 42.77% | 47.37% |
+| Value, page and box IoU ≥ 0.50 | 35.89% | 28.92% | 32.03% |
+
+See the [baseline report](reports/development_baseline.md) for per-field scores, limitations and concrete errors. These are development measurements. They do not estimate held-out accuracy.
+
+## What the system looks for
+
+I chose the five fields with the most annotated development invoices. The [field list](artifacts/chosen_fields.json) maps each output name to the original annotation label.
+
+| Field | PDFs with a reference | Reason |
+| --- | ---: | --- |
+| `invoice_date` | 195 | Common date used to place invoices in an accounting period |
+| `invoice_number` | 190 | Identifies the invoice and tests preservation of letters and leading zeros |
+| `total_amount` | 129 | Records the full invoice charge |
+| `amount_due` | 88 | Records the remaining payment, which can differ from the total |
+| `purchase_order` | 61 | Links an invoice to an order and has more examples than tax or due date |
+
+## Run locally
+
+I used Windows x64, Python 3.11.18 (project pin 3.11), uv 0.14.0, an Intel i7-13700H and 16 GB RAM. Six worker processes run on CPU. No GPU, API key or separate Tesseract executable was needed. The tested Windows wheel for tesserocr 2.13.0 bundles Tesseract 5.5.4 and Leptonica. Other systems may require native Tesseract and Leptonica development libraries if a wheel is unavailable. PyMuPDF 1.28.2 renders the scans. Dependencies are in [pyproject.toml](pyproject.toml) and [uv.lock](uv.lock).
+
+Run these PowerShell commands from the repository root. On a machine with `uv` on PATH, `uv sync --locked` and `uv run` also work in place of `python -m uv`.
+
+```powershell
+python -m uv sync --locked
+python -m uv run --locked python scripts/check_split.py
+python -m uv run --locked python -m unittest discover -s tests -v
+python -m uv run --locked python -m cmul8_invoice_extraction.validate
+```
+
+The validator works from the committed files with no scans, model or annotations. It checks the schemas, coverage, provenance, coordinates and selected values, and replays the keyword rules on saved words.
+
+### Reproduce the scores without OCR
+
+```powershell
+python -m uv run --locked python scripts/fetch_development.py
+python -m uv run --locked python -m cmul8_invoice_extraction.score --check
+```
+
+The first command obtains only missing development annotations and verifies their combined fingerprint. The second recomputes the scores and checks the saved results and every disagreement. It does not write predictions.
+
+### Reproduce the entire baseline separately
+
+Use a fresh output directory. The writers refuse to replace existing output files. The original results stay in Git.
+
+```powershell
+python -m uv run --locked python scripts/fetch_development.py --pdfs
+$env:CMUL8_RUN_DIR = 'data/my-baseline-run'
+python -m uv run --locked python -m cmul8_invoice_extraction.ocr
+python -m uv run --locked python -m cmul8_invoice_extraction.extract
+python -m uv run --locked python -m cmul8_invoice_extraction.score
+python -m uv run --locked python -m cmul8_invoice_extraction.validate
+Remove-Item Env:CMUL8_RUN_DIR
+```
+
+The first OCR run downloads the pinned [English fast model](https://github.com/tesseract-ocr/tessdata_fast/tree/87416418657359cb625c412a48b6e1d6d41c29bd) into ignored `data/tessdata/` and verifies its SHA-256. Once inputs are cached, processing is offline. The model identifies itself as `4.00.00alpha:eng:synth20170629` and uses [Apache 2.0](https://github.com/tesseract-ocr/tessdata_fast/blob/main/LICENSE). Its top-level serialized LSTM network reports 385,807 weights. The keyword and regex rules have no learned parameters. See [run metadata](artifacts/development/baseline_v1/run.json) for exact versions and checksums.
+
+## Split and safeguards
+
+The [manifest](splits/manifest.csv) and [similar pairs](splits/similar_pairs.csv) were frozen in `70f5ad4` before OCR. The source labeled list covers 350 IDs. I grouped visually similar first pages, ordered groups using the fixed seed `CMUL8-INV-CDIP-v1` and took a whole-group combination totaling 200 development PDFs. The remaining 150 are held out. The intent was to sample varied layouts and scan quality without using field values. There are no verified vendor or quality strata. [PROCESS.md](PROCESS.md) records decisions, timings and two borderline similarities found in a later check.
+
+[common.py](src/cmul8_invoice_extraction/common.py) checks the manifest fingerprint, sizes, uniqueness and disjointness before building the development allowlist. No baseline command accepts arbitrary input IDs or a test mode. The earlier full-corpus preparation scripts are outside this workflow. Keep PDFs, original references and images under ignored `data/`. Salesforce states [CC BY-NC 4.0](https://github.com/salesforce/inv-cdip#license) for INV-CDIP and points to [UCSF guidance](https://www.industrydocuments.ucsf.edu/help/copyright/) for underlying documents. Treat OCR text and traces as sensitive when considering redistribution. Nothing has been published.
+
+## Repository guide
+
+- [Dataset exploration](scripts/explore_dataset.py), [OCR inspection](notebooks/01_ocr_baseline.py) and [failure analysis](notebooks/02_error_analysis.py) use Python `# %%` cells. Run top to bottom in the project environment. The first uses the earlier local first-page PNGs. The other two use committed results only.
+- [OCR](src/cmul8_invoice_extraction/ocr.py), [extraction](src/cmul8_invoice_extraction/extract.py), [scoring](src/cmul8_invoice_extraction/score.py), [validation](src/cmul8_invoice_extraction/validate.py) and [regression tests](tests/test_baseline.py) are separate.
+- [Data contracts](DATA_CONTRACTS.md) describe the [schemas](schemas/), selection, normalization, coordinate conventions and scoring rules.
+- [Saved words](artifacts/development/baseline_v1/ocr.jsonl), [error log](artifacts/development/baseline_v1/errors.jsonl), [document extractions](artifacts/development/baseline_v1/extractions.jsonl), [grounded proposals](artifacts/development/baseline_v1/proposals.jsonl) and [prediction fingerprints](artifacts/development/baseline_v1/predictions.json) belong to this baseline.
+- [Scores](artifacts/development/baseline_v1/scoring/metrics.json) and [document disagreements](artifacts/development/baseline_v1/scoring/disagreements.jsonl) are separated from predictions. Original development references remain in `data/inv-cdip/annotation/`.
+- [Agent traces](agent_traces/) contain a redacted local session snapshot. Future review artifacts, test baseline and final test outputs must have their own directories. No review data or test predictions are included in this stage.

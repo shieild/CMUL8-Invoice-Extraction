@@ -1,0 +1,66 @@
+# Development baseline data contracts
+
+All paths below are relative to [the saved run](artifacts/development/baseline_v1/). JSONL is UTF-8, one complete object per line, no enclosing array or trailing commas. The validator checks each object using JSON Schema Draft 2020-12 and then checks relationships across files.
+
+```powershell
+python -m uv run --locked python -m cmul8_invoice_extraction.validate
+python -m uv run --locked python -m cmul8_invoice_extraction.score --check
+```
+
+Validation needs only saved outputs and project files. Scoring additionally needs the 200 original development JSONs. See [setup](README.md) for the development-only fetch command. Neither command performs recognition.
+
+## Inputs and identity
+
+- [Frozen manifest](splits/manifest.csv) commit `70f5ad4c386235446ff071fc05b455c0b6046afd`, SHA-256 `0c679e408e4a6b3f776eb64ea143fb1de6cb61b65de3297e5ef50a24ab815c35`. Each ID is four lowercase letters and four digits. The SHA check pins the complete ID set, split, PDF hashes and page counts. Only development rows can supply input paths.
+- [Field mapping](artifacts/chosen_fields.json) · [schema](schemas/chosen_fields.schema.json). Five fixed names, corresponding case-sensitive dataset labels and reasons. A missing prediction is JSON `null`. A zero amount is a string value, never a missing prediction.
+- [Run metadata](artifacts/development/baseline_v1/run.json) · [schema](schemas/run.schema.json). Source and model fingerprints, versions, UTC start time, rendering settings, CPU worker count, processing seconds and document counts. [Prediction metadata](artifacts/development/baseline_v1/predictions.json) · [schema](schemas/predictions.schema.json) holds extraction duration, counts and output hashes. The writers use exclusive creation to protect prior results.
+
+## Page OCR
+
+[ocr.jsonl](artifacts/development/baseline_v1/ocr.jsonl) · [schema](schemas/ocr_page.schema.json)
+
+One row per page in manifest order, keyed by `(id, page)`. Page numbering starts at 1. PyMuPDF renders a grayscale bitmap at 200 dpi. Tesseract uses English LSTM only, automatic page segmentation and no orientation detection. Each successful page contains width, height, a null error and ordered words. Join words with spaces and start a new line when the block.paragraph.line identifier changes. No PDF text layer or reference text is used as OCR input.
+
+Each word carries its exact trimmed text, line identifier, box and Tesseract confidence rounded to two decimals on a 0–100 scale. Confidence is descriptive. There is no confidence threshold or calibrated proposal probability. A page with no readable words can have an empty list. If a PDF cannot open, all of its expected pages receive errors. A page exception produces an error row for that page. [errors.jsonl](artifacts/development/baseline_v1/errors.jsonl) repeats only failed rows and has zero lines in this run. Any page error makes the PDF a failed document. Remaining readable pages still contribute and the extraction row is retained.
+
+## Document output
+
+[extractions.jsonl](artifacts/development/baseline_v1/extractions.jsonl) · [schema](schemas/extraction.schema.json)
+
+Exactly one object per development PDF with all five keys. This real first record shows that a proposed answer can be wrong.
+
+```json
+{"id":"ffcy0002","filename":"ffcy0002.pdf","fileurl":"https://ucsf-idl-dataset.s3.us-east-1.amazonaws.com/f/f/c/y/ffcy0002/ffcy0002.pdf","fields":{"invoice_date":null,"invoice_number":null,"total_amount":"15726.56","amount_due":null,"purchase_order":"11000"}}
+```
+
+## Grounded proposals
+
+[proposals.jsonl](artifacts/development/baseline_v1/proposals.jsonl) · [schema](schemas/proposal.schema.json)
+
+One row per proposed occurrence, including rejected alternatives. The first real proposal corresponds to the purchase order above.
+
+```json
+{"proposal_id":"ffcy0002-p1-purchase_order-56-57","id":"ffcy0002","field":"purchase_order","value":"11000","raw":"11000","page":1,"box":[307,449,361,473],"width":1600,"height":2100,"word_span":[56,57],"keyword":"PO","rule":"right","distance":1,"version":"tesseract-rules-v1","selected":true}
+```
+
+- A proposal ID combines document ID, page, field and word span. `word_span` uses zero-based indices on that page, including the first and excluding the last index. Here the evidence is word 56. `raw` is the matched text after token-edge cleanup. The word records retain the original OCR punctuation.
+- Regexes identify dates in one or three words, amounts with two decimal places and identifiers containing a digit. For each keyword, candidates come from the next six tokens in the same line or the area immediately below the label, within 4.5% of page height and 13% of page width from its left edge.
+- A right-hand candidate's distance counts intervening words. Below uses 6 plus the vertical gap divided by page height and absolute horizontal offset divided by width. Lower wins. Multiple keywords supporting the same field and span collapse to the closest one. Repeated values at different positions stay separate.
+- Choose the earliest page that has a candidate, then the smallest distance, then earliest word span. This intentionally simple rule can favor a wrong early answer. Exactly one occurrence per non-null document field has `selected=true`. The scorer never substitutes a better alternative using reference data.
+
+### Coordinates
+
+All OCR and proposal boxes use integer image pixels `[x1, y1, x2, y2]` from the top left, increasing right and down. Right and bottom are exclusive. Take the smallest rectangle enclosing the supporting words. Require positive area within the declared page dimensions.
+
+The supplied reference `image_dims` string encodes `[height, width, channels]`. For scoring, multiply both reference x coordinates by rendered width / reference width and both y coordinates by rendered height / reference height. Keep floating-point precision through comparison. A future Label Studio rectangle on the same image would use percentages `x=100*x1/width`, `y=100*y1/height`, `width=100*(x2-x1)/width` and `height=100*(y2-y1)/height`, with zero rotation. Task imports and human review are outside this baseline.
+
+## Normalization and scoring
+
+[metrics.json](artifacts/development/baseline_v1/scoring/metrics.json) · [schema](schemas/metrics.schema.json) · [disagreements.jsonl](artifacts/development/baseline_v1/scoring/disagreements.jsonl) · [schema](schemas/disagreements.schema.json)
+
+Apply the same normalization to each supplied answer and matched candidate. Strip surrounding whitespace and uppercase text. Identifiers lose whitespace and leading number signs while retaining internal slashes, hyphens and leading zeros. Money loses dollar signs, commas and whitespace. Parse a decimal number and format to two places. Dates accept US month/day/year, ISO year/month/day and selected English month names. Numeric two-digit years follow Python's `%y` convention (00–68 map to 2000–2068). Successful dates use `YYYY-MM-DD`. Unparsed dates or amounts keep trimmed uppercase text. See [the exact formats](src/cmul8_invoice_extraction/extract.py).
+
+- Score the saved, selected answer against the same document and field. A normalized equality earns one value match. Joint credit also requires the correct page and intersection area divided by union area (IoU) of at least 0.50. Among equal references choose the best overlap on the correct page. No prediction or reference receives credit twice within a metric. The two separate invoice date annotations on one PDF both count, so 663 populated document-field combinations yield 664 reference occurrences.
+- A present answer with no matching reference counts as incorrect. Every unmatched reference counts as missed. A wrong answer to a present field therefore costs both. Missing output with no reference earns no credit or penalty. Metrics use precision = correct / predictions, recall = correct / references, F1 = twice correct / (predictions + references). A zero denominator yields zero. Micro scores pool counts before division.
+- The benchmark treats an omitted chosen label in a supplied annotation as absent for **document-level scoring**. This can penalize a genuine unannotated value. Missing reference files or blank tagged answers stop scoring. Page 2 onward has unknown page-level coverage. No extra negative references are invented for those pages. An answer from a later page can earn value credit against page one, but cannot earn joint credit. Failed PDFs remain in the denominator.
+- Disagreement records include every document, with an empty list when fully matched. A failed field includes the selected proposal ID or null, predicted value, page, box, scaled references, OCR text inside the reference boxes, same-page matched-value IoU and a diagnostic reason. The text diagnostic uses word centers. It helps distinguish selection failures from possible OCR or segmentation problems. It does not influence the predictions or metrics.

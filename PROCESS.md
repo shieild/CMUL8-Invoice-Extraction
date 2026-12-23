@@ -2,7 +2,7 @@
 
 ## Scope and sources
 
-This log covers dataset preparation, the frozen split and development-only annotation exploration. No OCR, model work, Label Studio or evaluation was run. Keep the test annotations sealed during development.
+This log covers dataset preparation, the frozen split, development-only annotation exploration and the first OCR baseline. OCR and evaluation began only in the baseline section below. No solution freeze, Label Studio work, baseline tuning or test run has taken place.
 
 The source is [Salesforce's INV-CDIP release](https://github.com/salesforce/inv-cdip/tree/80a7c2cfb6838f4a02d04257444b528837d6fda9) by Gao et al., *Field Extraction from Forms with Unlabeled Data* (2022). Its [download script](https://github.com/salesforce/inv-cdip/blob/80a7c2cfb6838f4a02d04257444b528837d6fda9/download_data.py) maps the **labeled** option to `test_set.txt`. That file supplies our entire population. Our 150 test IDs are a new assignment split. The unlabeled list and corpus were never fetched. The [release terms](https://github.com/salesforce/inv-cdip#license) say CC BY-NC 4.0 for the dataset and refer readers to [UCSF's separate copyright guidance](https://www.industrydocuments.ucsf.edu/help/copyright/) for underlying documents. Keep the scans and annotations private.
 
@@ -158,3 +158,39 @@ For the two money fields, 103 invoices have only total, 62 only amount due, 26 b
 ### Time and validation
 
 **11:23:35.8–11:25:59.0 IST, 23 December 2026** · About 2 minutes 23 seconds elapsed from inspection through saving the exploration, updating these findings and rerunning validation. This excludes the earlier exploratory sessions and this timing note. The script ran successfully in the terminal. I also executed the cells in sequence from the project root and from `scripts/` with a temporary Python audit hook that would reject attempts to open non-development data. Each run accessed exactly 200 development JSON files and 200 development PNGs and produced five in-memory previews. I checked the cell results without launching an editor. Both CSV fingerprints matched the freeze commit and the split check passed. No OCR or test evaluation was performed.
+
+## First OCR baseline · 23 December 2026, IST
+
+**Plan.** Read the assignment, preserve the existing exploration, generate and save predictions for all development pages before scoring, and diagnose the first rules without revising them in response to results. The split stays at `70f5ad4`. No test scans or test annotations enter this workflow. The historical preparation commands earlier in this log cover the entire original download and should not be used for development.
+
+### Setup and first run
+
+- **11:27:01–11:28:34** · Located the local CMUL8 AI Engineering assignment PDF and read the extraction, evaluation and trace requirements. Verified the split with `python scripts/check_split.py` and `git diff --exit-code 70f5ad4 -- splits`. Preserved the preceding exploration in `ec49ff2`.
+- No standalone Tesseract executable was available. A package lookup for `tesseract-binary` returned 404. I chose the Windows wheel for `tesserocr`, which includes the engine. Ran `python -m uv add "tesserocr==2.13.0" pymupdf jsonschema pillow`. The unconstrained PyMuPDF 2.3 pulled in layout and ONNX dependencies outside the baseline's needs. `python -m uv add "pymupdf>=1.26,<2"` selected 1.28.2. A plain sync initially removed the old preparation group, so I made `prep` a default group, ran `python -m uv lock` and `python -m uv sync --locked`, and verified the environment.
+- **11:28:34–11:29:53** · Pinned the English `tessdata_fast` file by upstream revision and SHA-256. Its serialized LSTM section begins at file byte 196. The top-level Series network header reports 385,807 weights in its `num_weights_` slot (little-endian integer at section offset 25). See Tesseract's [network serialization](https://github.com/tesseract-ocr/tesseract/blob/main/src/lstm/network.cpp). Chose 200 dpi grayscale to stay close to the source coordinates. A smoke run on `ffcy0002` produced 109, 309 and 121 words across its three pages. Committed configuration and OCR code in `1dc9824`.
+- **11:29:53–11:30:59** · Ran the development OCR command below. Six CPU processes, one OpenMP thread each. PyMuPDF rendered each page and Tesseract produced TSV words. Four pairs of native messages reported `boxClipToRectangle: box outside rectangle` and `pixScanForForeground: invalid box`. The library did not identify specific pages in these messages. All 296 pages returned words and every saved box passed bounds checks. No PDF failed and the generated page error stream has zero rows. This does not imply that every word was read correctly.
+- **11:31:18–11:31:47** · Applied one set of generic keyword and regex rules to all saved words. The fixed order favors earlier pages, then right-hand values before nearby values below. Kept all proposed occurrences and selected one per field. Committed the exact first predictions in `1596c1f` before loading development references for baseline scoring. Seven PDFs retained all-null records. No prompts, learned extractor, confidence filtering or rule tuning were used.
+
+### Commands and outcomes
+
+The following commands record the initial run in order. The committed files already exist. Use the [README replay instructions](README.md#reproduce-the-entire-baseline-separately) with a fresh directory to repeat it.
+
+```powershell
+python -m uv run --locked python -m cmul8_invoice_extraction.ocr
+python -m uv run --locked python -m cmul8_invoice_extraction.extract
+python -m uv run --locked python -m cmul8_invoice_extraction.score
+python -m uv run --locked python -m cmul8_invoice_extraction.validate
+python -m uv run --locked python -m cmul8_invoice_extraction.score --check
+python -m uv run --locked python -m unittest discover -s tests -v
+python -m uv run --locked python notebooks/01_ocr_baseline.py
+python -m uv run --locked python notebooks/02_error_analysis.py
+```
+
+- **11:32:44** · First development score. All 200 documents were scored. From 69,042 words the rules proposed 990 occurrences and selected 535 answers. The scorer counted 664 reference occurrences including two invoice dates on one PDF. Of 284 normalized value matches, 87 had insufficient overlap and 5 were on a different page. The remaining 192 passed the joint criterion. Micro F1 was 47.37% for values and 32.03% for joint matches. See the [report](reports/development_baseline.md) and [contracts](DATA_CONTRACTS.md) for metrics and denominators.
+- **11:32:59–11:35:59** · Examined disagreements including a digit misread on `ffcy0002`, a gross weight selected as a total on `fklk0189` and a date box with IoU 0.48234 on `ffyb0108`. Implemented JSON Schemas, replay validation and the development-only download command. Seven synthetic tests passed. Verified the local 200 labels and PDFs with `python -m uv run --locked python scripts/fetch_development.py --pdfs`. Committed scores, code, notebooks and validation in `fa0e7e0`.
+- **11:36:10–11:37:25** · Replayed OCR, extraction, scoring and validation under ignored `data/replay-baseline-v1/`. The native messages repeated. The OCR, extraction, proposal, failure and disagreement files matched byte for byte. All metrics matched after excluding elapsed times. First OCR plus extraction took 66.447 seconds and replay took 66.160 seconds. Both runs used zero GPU memory.
+- **11:37:25 onward** · Wrote documentation and the baseline report. Executed the eight new notebook cells in sequence. An independent count using the saved predictions, development-only references and an equivalent area test reproduced 535 predictions, 664 references, 284 value matches and 192 joint matches. Saved the [redacted Codex rollout](agent_traces/README.md) through report creation and checked the 168 tool call/result pairs.
+
+**Time spent.** The baseline session ran from 11:27:01 to 11:41:20 IST through the final checks and trace commit `dba088c`, about 14 minutes 19 seconds of assisted wall time. This includes setup, coding, two OCR runs, analysis, validation and documentation, excluding this closing note and documentation commit. Some activities overlapped. The trace snapshot ends before export and final checks. The last validation, score replay and seven tests passed. Git showed no split difference against `70f5ad4` and no change to the saved OCR, extractions, proposals or rules against `1596c1f`.
+
+**Stopping point.** No frozen split change, test run, final solution freeze, Label Studio import or baseline improvement. Preserve the current results for later comparison. The next separately authorized step could review the saved proposals, especially purchase orders and repeated monetary amounts.
