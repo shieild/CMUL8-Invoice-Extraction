@@ -1,6 +1,6 @@
 # CMUL8 invoice understanding · development experiments
 
-**Ready for human review.** Open the [Label Studio walkthrough](label_studio/REVIEW.md) for login, nine suggested page tasks, editing instructions, required screenshots and export commands. The [project](http://127.0.0.1:8091/projects/1/data) is local to this computer. No annotations have been submitted during preparation.
+**First human review recorded.** Nine pages across seven invoices have a [full export](artifacts/review/round_01/export.json), [change log](artifacts/review/round_01/changes.jsonl) and [summary](artifacts/review/round_01/review.json). The export passes structural checks. Task 5 needs a manual recheck because a date replaced the invoice number. Keep this snapshot unchanged. See the [walkthrough](label_studio/REVIEW.md) and [local project](http://127.0.0.1:8091/projects/1/data).
 
 **Recommended development run** — [refined_200](artifacts/development/baseline_v1_trials/refined_200/) reached 58.03% value F1 and 52.01% joint F1. It keeps the PO Box filter, rejects weights, searches by position, checks repeated answers on page 1 and expands tight rectangles. The [comparison report](reports/improvements.md) explains why we kept the 200 dpi OCR. The first baseline remains the default for reproducing earlier work.
 
@@ -161,4 +161,4 @@ The [launcher](label_studio/start.py) starts a loopback-only server on port 8091
 .\data\ls-env\Scripts\python.exe label_studio/import_project.py
 ```
 
-The script creates a project and registers the image subdirectory. It only imports into an empty project and checks every saved prediction and image hash on repeat runs. Do not sync image storage or reimport tasks manually. Read the [contracts](DATA_CONTRACTS.md#label-studio-development-review) and use the [review guide](label_studio/REVIEW.md) after setup. Future human outputs belong in `artifacts/review/round_01/` and authorized screenshot evidence in `evidence/label_studio/`. No solution freeze or test run has occurred.
+The script creates a project and registers the image subdirectory. It only imports into an empty project and checks every saved prediction and image hash on repeat runs. Do not sync image storage or reimport tasks manually. Read the [contracts](DATA_CONTRACTS.md#label-studio-development-review) and [review guide](label_studio/REVIEW.md). Save revisions under a new round directory. Authorized screenshot evidence belongs in `evidence/label_studio/`. No solution freeze or test run has occurred.
