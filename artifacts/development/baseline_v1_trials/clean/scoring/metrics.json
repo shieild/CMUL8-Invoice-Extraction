@@ -1,0 +1,214 @@
+{
+  "version": "rules-v2-clean",
+  "split": "development",
+  "iou_threshold": 0.5,
+  "manifest_commit": "70f5ad4c386235446ff071fc05b455c0b6046afd",
+  "manifest_sha256": "0c679e408e4a6b3f776eb64ea143fb1de6cb61b65de3297e5ef50a24ab815c35",
+  "prediction_sha256": {
+    "extractions.jsonl": "89536ba7386d74fd24fa19527596584bb3218df2c70ea6b76cf735b822547777",
+    "proposals.jsonl": "9b3d50886cf06ab2232bfb5cf676d6b159b20cc6b46db2026eeeb84ae581f6b6"
+  },
+  "scored": 200,
+  "attempted": 200,
+  "completed": 200,
+  "failed": 0,
+  "ocr_seconds": 217.566,
+  "peak_gpu_memory_mib": 0,
+  "extraction_seconds": 1.468,
+  "per_field": {
+    "invoice_date": {
+      "value": {
+        "correct": 101,
+        "incorrect": 30,
+        "missed": 95,
+        "precision": 0.770992,
+        "recall": 0.515306,
+        "f1": 0.617737
+      },
+      "joint": {
+        "correct": 78,
+        "incorrect": 53,
+        "missed": 118,
+        "precision": 0.59542,
+        "recall": 0.397959,
+        "f1": 0.477064
+      }
+    },
+    "invoice_number": {
+      "value": {
+        "correct": 103,
+        "incorrect": 58,
+        "missed": 87,
+        "precision": 0.639752,
+        "recall": 0.542105,
+        "f1": 0.586895
+      },
+      "joint": {
+        "correct": 68,
+        "incorrect": 93,
+        "missed": 122,
+        "precision": 0.42236,
+        "recall": 0.357895,
+        "f1": 0.387464
+      }
+    },
+    "total_amount": {
+      "value": {
+        "correct": 44,
+        "incorrect": 43,
+        "missed": 85,
+        "precision": 0.505747,
+        "recall": 0.341085,
+        "f1": 0.407407
+      },
+      "joint": {
+        "correct": 24,
+        "incorrect": 63,
+        "missed": 105,
+        "precision": 0.275862,
+        "recall": 0.186047,
+        "f1": 0.222222
+      }
+    },
+    "amount_due": {
+      "value": {
+        "correct": 32,
+        "incorrect": 11,
+        "missed": 56,
+        "precision": 0.744186,
+        "recall": 0.363636,
+        "f1": 0.48855
+      },
+      "joint": {
+        "correct": 25,
+        "incorrect": 18,
+        "missed": 63,
+        "precision": 0.581395,
+        "recall": 0.284091,
+        "f1": 0.381679
+      }
+    },
+    "purchase_order": {
+      "value": {
+        "correct": 22,
+        "incorrect": 34,
+        "missed": 39,
+        "precision": 0.392857,
+        "recall": 0.360656,
+        "f1": 0.376068
+      },
+      "joint": {
+        "correct": 16,
+        "incorrect": 40,
+        "missed": 45,
+        "precision": 0.285714,
+        "recall": 0.262295,
+        "f1": 0.273504
+      }
+    }
+  },
+  "micro": {
+    "value": {
+      "correct": 302,
+      "incorrect": 176,
+      "missed": 362,
+      "precision": 0.631799,
+      "recall": 0.454819,
+      "f1": 0.528897
+    },
+    "joint": {
+      "correct": 211,
+      "incorrect": 267,
+      "missed": 453,
+      "precision": 0.441423,
+      "recall": 0.317771,
+      "f1": 0.369527
+    }
+  },
+  "breakdown": {
+    "multi_page": {
+      "documents": 45,
+      "value": {
+        "correct": 68,
+        "incorrect": 52,
+        "missed": 79,
+        "precision": 0.566667,
+        "recall": 0.462585,
+        "f1": 0.509363
+      },
+      "joint": {
+        "correct": 41,
+        "incorrect": 79,
+        "missed": 106,
+        "precision": 0.341667,
+        "recall": 0.278912,
+        "f1": 0.307116
+      }
+    },
+    "linked": {
+      "documents": 105,
+      "value": {
+        "correct": 169,
+        "incorrect": 118,
+        "missed": 195,
+        "precision": 0.58885,
+        "recall": 0.464286,
+        "f1": 0.519201
+      },
+      "joint": {
+        "correct": 118,
+        "incorrect": 169,
+        "missed": 246,
+        "precision": 0.41115,
+        "recall": 0.324176,
+        "f1": 0.362519
+      }
+    },
+    "single_page": {
+      "documents": 155,
+      "value": {
+        "correct": 234,
+        "incorrect": 124,
+        "missed": 283,
+        "precision": 0.653631,
+        "recall": 0.452611,
+        "f1": 0.534857
+      },
+      "joint": {
+        "correct": 170,
+        "incorrect": 188,
+        "missed": 347,
+        "precision": 0.47486,
+        "recall": 0.32882,
+        "f1": 0.388571
+      }
+    },
+    "singleton": {
+      "documents": 95,
+      "value": {
+        "correct": 133,
+        "incorrect": 58,
+        "missed": 167,
+        "precision": 0.696335,
+        "recall": 0.443333,
+        "f1": 0.541752
+      },
+      "joint": {
+        "correct": 93,
+        "incorrect": 98,
+        "missed": 207,
+        "precision": 0.486911,
+        "recall": 0.31,
+        "f1": 0.378819
+      }
+    }
+  },
+  "diagnostic_counts": {
+    "ocr_or_segmentation": 222,
+    "missed_readable_value": 96,
+    "unannotated_field": 51,
+    "wrong_page": 3,
+    "low_iou": 88,
+    "wrong_selection": 43
+  }
+}

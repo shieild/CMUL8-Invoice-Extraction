@@ -4,7 +4,10 @@
   "type": "object",
   "properties": {
     "version": {
-      "const": "tesseract-rules-v1"
+      "enum": [
+        "tesseract-rules-v1",
+        "tesseract-300-otsu-v1"
+      ]
     },
     "split": {
       "const": "development"
@@ -113,5 +116,26 @@
     "ocr_seconds",
     "ocr_sha256"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "version": {
+        "const": "tesseract-300-otsu-v1"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "dpi": {
+        "const": 300
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "dpi": {
+        "const": 200
+      }
+    }
+  }
 }

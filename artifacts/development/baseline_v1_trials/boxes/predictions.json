@@ -1,0 +1,11 @@
+{
+  "version": "rules-v2-boxes",
+  "documents": 200,
+  "proposals": 817,
+  "ocr_sha256": "d1a3f68ad7a9cc7b4518a3ed9fd92ec7b7bb75fafb46a1cfa8fdac7c6f469548",
+  "extraction_seconds": 1.637,
+  "sha256": {
+    "extractions.jsonl": "734f66f723ddb8119cff4fa040148dcc0d1e3d5b9f0136b32f9659fcf5ae521a",
+    "proposals.jsonl": "d508a5ba127ac85bd087c1ba3d3abbd3afe6bd36fce710ef02877c6480b63cc7"
+  }
+}

@@ -5,8 +5,9 @@ import json
 
 from jsonschema import Draft202012Validator
 
-from .common import DEV, FIELDS, ROOT, RUN, prediction_dir, read_lines, url
+from .common import DEV, FEATURES, FIELDS, ROOT, add_variant_args, ocr_dir, prediction_dir, read_lines, url
 from .extract import extract, union
+from .improvements import padded
 from .score import load_predictions
 
 
@@ -27,30 +28,35 @@ def check_box(box, page):
             f"Bad box in {page['id']} page {page['page']}")
 
 
-def check_proposal(p, page):
+def check_proposal(p, page, trial=None):
     require(p["id"] == page["id"] and p["page"] == page["page"], "Page mismatch")
     require((p["width"], p["height"]) == (page["width"], page["height"]), "Size mismatch")
     start, end = p["word_span"]
     require(0 <= start < end <= len(page["words"]), "Invalid source words")
     check_box(p["box"], page)
-    require(union(page["words"][start:end]) == p["box"], "Proposal is not grounded in OCR")
+    expected = union(page["words"][start:end])
+    if trial and "boxes" in FEATURES[trial]:
+        expected = padded(expected, page["width"], page["height"])
+    require(expected == p["box"], "Proposal is not grounded in OCR")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--exclude-po-box", action="store_true")
-    postal = parser.parse_args().exclude_po_box
-    target = prediction_dir(postal)
+    add_variant_args(parser)
+    args = parser.parse_args()
+    postal, trial = args.exclude_po_box, args.trial
+    target = prediction_dir(postal, trial)
+    ocr = ocr_dir(trial)
     chosen = json.loads((ROOT / "artifacts/chosen_fields.json").read_bytes())
     schema("chosen_fields").validate(chosen)
     require(len(set(FIELDS)) == 5, "Duplicate field or reference label")
-    run, info, records, selected = load_predictions(postal)
+    run, info, records, selected = load_predictions(postal, trial)
     schema("run").validate(run)
     schema("predictions").validate(info)
     page_schema, record_schema, proposal_schema = map(schema, ("ocr_page", "extraction", "proposal"))
     pages = {}
     failed = []
-    for page in read_lines(RUN / "ocr.jsonl"):
+    for page in read_lines(ocr / "ocr.jsonl"):
         page_schema.validate(page)
         key = page["id"], page["page"]
         require(key not in pages, "Duplicate page")
@@ -61,7 +67,7 @@ def main():
             check_box(word["box"], page)
     expected = [(d, i+1) for d, row in DEV.items() for i in range(int(row["pages"]))]
     require(list(pages) == expected, "OCR must cover all development pages in order")
-    require(failed == list(read_lines(RUN / "errors.jsonl")), "Page error log mismatch")
+    require(failed == list(read_lines(ocr / "errors.jsonl")), "Page error log mismatch")
     n_failed = len({p["id"] for p in failed})
     require((run["attempted"], run["completed"], run["failed"]) ==
             (len(DEV), len(DEV)-n_failed, n_failed), "OCR run counts disagree")
@@ -72,7 +78,7 @@ def main():
         proposal_schema.validate(p)
         require(p["proposal_id"] not in ids, "Duplicate proposal ID")
         ids.add(p["proposal_id"])
-        check_proposal(p, pages[p["id"], p["page"]])
+        check_proposal(p, pages[p["id"], p["page"]], trial)
         proposals[p["id"]].append(p)
     require((len(ids), len(records)) == (info["proposals"], info["documents"]), "Count mismatch")
     for record in records:
@@ -81,7 +87,7 @@ def main():
         require(record["fileurl"] == url(doc), "Source mismatch")
         source = [pages[doc, i+1] for i in range(int(DEV[doc]["pages"]))]
         # Replay the cheap rules to detect missing candidates or changed rankings.
-        replay = extract(doc, source, exclude_po_box=postal)
+        replay = extract(doc, source, exclude_po_box=postal, trial=trial)
         require(replay == (record, proposals[doc]), f"Rule replay differs for {doc}")
 
     report = target / "scoring"

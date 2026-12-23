@@ -65,7 +65,9 @@
     "rule": {
       "enum": [
         "right",
-        "below"
+        "below",
+        "nearby",
+        "repeat"
       ]
     },
     "distance": {
@@ -73,10 +75,26 @@
       "minimum": 0
     },
     "version": {
-      "enum": ["tesseract-rules-v1", "tesseract-rules-v1-no-po-box"]
+      "enum": [
+        "tesseract-rules-v1",
+        "tesseract-rules-v1-no-po-box",
+        "rules-v2-weight",
+        "rules-v2-clean",
+        "rules-v2-boxes",
+        "rules-v2-page",
+        "rules-v2-nearby",
+        "rules-v2-combined",
+        "rules-v2-combined_200",
+        "rules-v2-refined",
+        "rules-v2-refined_200"
+      ]
     },
     "selected": {
       "type": "boolean"
+    },
+    "source_proposal_id": {
+      "type": "string",
+      "minLength": 1
     }
   },
   "required": [
@@ -96,5 +114,29 @@
     "version",
     "selected"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "rule": {
+        "const": "repeat"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "source_proposal_id"
+    ],
+    "properties": {
+      "page": {
+        "const": 1
+      }
+    }
+  },
+  "else": {
+    "not": {
+      "required": [
+        "source_proposal_id"
+      ]
+    }
+  }
 }

@@ -3,8 +3,9 @@ import argparse
 from collections import Counter, defaultdict
 import json
 
-from .common import (DATA, DEV, FIELDS, LABELS, POSTAL_VERSION, RUN, SPLIT_COMMIT, SPLIT_SHA,
-                     VERSION, digest, prediction_dir, read_lines, save_json, save_lines)
+from .common import (CLEAN_OCR, CLEAN_VERSION, DATA, DEV, FIELDS, LABELS, SPLIT_COMMIT,
+                     SPLIT_SHA, VERSION, add_variant_args, digest, ocr_dir, prediction_dir,
+                     read_lines, save_json, save_lines, version_for)
 from .extract import normalize
 
 IOU_THRESHOLD = 0.50
@@ -99,19 +100,22 @@ def summarize(counts):
     return {mode: metrics(counts, mode) for mode in ("value", "joint")}
 
 
-def load_predictions(exclude_po_box=False):
-    target = prediction_dir(exclude_po_box)
-    run = json.loads((RUN / "run.json").read_bytes())
+def load_predictions(exclude_po_box=False, trial=None):
+    target = prediction_dir(exclude_po_box, trial)
+    source = ocr_dir(trial)
+    run = json.loads((source / "run.json").read_bytes())
+    if run["version"] != (CLEAN_VERSION if source == CLEAN_OCR else VERSION):
+        raise ValueError("Wrong OCR variant")
     info = json.loads((target / "predictions.json").read_bytes())
-    if info["version"] != (POSTAL_VERSION if exclude_po_box else VERSION):
+    if info["version"] != version_for(exclude_po_box, trial):
         raise ValueError("Unexpected prediction version")
-    if exclude_po_box and info["ocr_sha256"] != run["ocr_sha256"]:
-        raise ValueError("The experiment must reuse baseline OCR")
+    if (exclude_po_box or trial) and info["ocr_sha256"] != run["ocr_sha256"]:
+        raise ValueError("Unexpected OCR fingerprint for experiment")
     if (run["manifest_commit"], run["manifest_sha256"], run["split"]) != (
         SPLIT_COMMIT, SPLIT_SHA, "development"
     ):
         raise ValueError("Unexpected split provenance")
-    if digest(RUN / "ocr.jsonl") != run["ocr_sha256"]:
+    if digest(source / "ocr.jsonl") != run["ocr_sha256"]:
         raise ValueError("OCR changed")
     for name in ("extractions.jsonl", "proposals.jsonl"):
         if digest(target / name) != info["sha256"][name]:
@@ -137,9 +141,9 @@ def load_predictions(exclude_po_box=False):
     return run, info, records, selected
 
 
-def evaluate(exclude_po_box=False):
-    run, info, records, selected = load_predictions(exclude_po_box)
-    first = {p["id"]: p for p in read_lines(RUN / "ocr.jsonl") if p["page"] == 1}
+def evaluate(exclude_po_box=False, trial=None):
+    run, info, records, selected = load_predictions(exclude_po_box, trial)
+    first = {p["id"]: p for p in read_lines(ocr_dir(trial) / "ocr.jsonl") if p["page"] == 1}
     totals = defaultdict(Counter)
     breakdown = defaultdict(Counter)
     documents = Counter()
@@ -184,11 +188,11 @@ def evaluate(exclude_po_box=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--exclude-po-box", action="store_true")
+    add_variant_args(parser)
     parser.add_argument("--check", action="store_true", help="Compare with saved scores, without writing")
     args = parser.parse_args()
-    results, disagreements = evaluate(args.exclude_po_box)
-    target = prediction_dir(args.exclude_po_box) / "scoring"
+    results, disagreements = evaluate(args.exclude_po_box, args.trial)
+    target = prediction_dir(args.exclude_po_box, args.trial) / "scoring"
     if args.check:
         if (results != json.loads((target / "metrics.json").read_bytes()) or
                 disagreements != list(read_lines(target / "disagreements.jsonl"))):

@@ -1,0 +1,11 @@
+{
+  "version": "rules-v2-nearby",
+  "documents": 200,
+  "proposals": 997,
+  "ocr_sha256": "d1a3f68ad7a9cc7b4518a3ed9fd92ec7b7bb75fafb46a1cfa8fdac7c6f469548",
+  "extraction_seconds": 3.73,
+  "sha256": {
+    "extractions.jsonl": "6e1540e839662abd11b92d2e4b20462a31cc58364b4d8e0c75f5d5ccb11a4ee7",
+    "proposals.jsonl": "dd3dc78c4e90a33f5f2d2ee55e1f7735b2dbce85fdb2fa488a034e3baa9dc44e"
+  }
+}

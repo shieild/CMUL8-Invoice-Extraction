@@ -10,6 +10,20 @@ DATA = ROOT / "data/inv-cdip"
 RUN = ROOT / os.getenv("CMUL8_RUN_DIR", "artifacts/development/baseline_v1")
 VERSION = "tesseract-rules-v1"
 POSTAL_VERSION = "tesseract-rules-v1-no-po-box"
+TRIALS = RUN.with_name(RUN.name + "_trials")
+CLEAN_OCR = TRIALS / "clean_ocr"
+CLEAN_VERSION = "tesseract-300-otsu-v1"
+FEATURES = {
+    "weight": {"weight"},
+    "clean": {"clean"},
+    "boxes": {"boxes"},
+    "page": {"page"},
+    "nearby": {"nearby"},
+    "combined": {"weight", "clean", "boxes", "page", "nearby"},
+    "combined_200": {"weight", "boxes", "page", "nearby"},
+    "refined": {"weight", "clean", "boxes", "page", "nearby", "refine"},
+    "refined_200": {"weight", "boxes", "page", "nearby", "refine"},
+}
 SPLIT_COMMIT = "70f5ad4c386235446ff071fc05b455c0b6046afd"
 SPLIT_SHA = "0c679e408e4a6b3f776eb64ea143fb1de6cb61b65de3297e5ef50a24ab815c35"
 SOURCE = "https://ucsf-idl-dataset.s3.us-east-1.amazonaws.com"
@@ -19,8 +33,26 @@ LABELS = {r["label"]: r["field"] for r in json.loads(
 FIELDS = tuple(LABELS.values())
 
 
-def prediction_dir(exclude_po_box):
-    """Both variants read RUN's saved OCR. Never overwrite baseline predictions."""
+def add_variant_args(parser):
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--exclude-po-box", action="store_true")
+    group.add_argument("--trial", choices=FEATURES, help="Development trial on top of the postal filter")
+
+
+def ocr_dir(trial):
+    return CLEAN_OCR if trial and "clean" in FEATURES[trial] else RUN
+
+
+def version_for(exclude_po_box, trial):
+    if trial:
+        return "rules-v2-" + trial
+    return POSTAL_VERSION if exclude_po_box else VERSION
+
+
+def prediction_dir(exclude_po_box, trial=None):
+    """Keep each experiment's predictions separate from the saved baseline."""
+    if trial:
+        return TRIALS / trial
     return RUN.with_name(RUN.name + "_no_po_box") if exclude_po_box else RUN
 
 

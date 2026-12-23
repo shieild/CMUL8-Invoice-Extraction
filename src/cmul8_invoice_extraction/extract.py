@@ -1,4 +1,4 @@
-"""Keyword baseline with an optional postal-box exclusion. No reference data."""
+"""Keyword baseline and optional development experiments. No reference data."""
 import argparse
 from collections import defaultdict
 from datetime import datetime
@@ -7,8 +7,8 @@ from itertools import groupby
 import re
 import time
 
-from .common import (DEV, FIELDS, POSTAL_VERSION, RUN, VERSION, digest, prediction_dir,
-                     read_lines, save_json, save_lines, url)
+from .common import (DEV, FIELDS, POSTAL_VERSION, VERSION, add_variant_args, digest,
+                     ocr_dir, prediction_dir, read_lines, save_json, save_lines, url, version_for)
 
 KEYS = {
     "invoice_number": r"\b(?:invoice|inv)\.?\s*(?:number|no\.?|#|num)?\b",
@@ -54,7 +54,7 @@ def union(words):
             max(b[2] for b in boxes), max(b[3] for b in boxes)]
 
 
-def spans(words, *, exclude_po_box=False):
+def spans(words, *, exclude_po_box=False, patterns=KEYS):
     """Locate keyword phrases and plausible values, keeping their OCR word offsets."""
     keys = defaultdict(list)
     candidates = defaultdict(list)
@@ -68,7 +68,7 @@ def spans(words, *, exclude_po_box=False):
             for address in POSTAL_BOX.finditer(text):
                 postal_words.update(i for (i, _), t in zip(items, tokens)
                                     if t.start() < address.end() and t.end() > address.start())
-        for field, pattern in KEYS.items():
+        for field, pattern in patterns.items():
             for match in re.finditer(pattern, text, re.I):
                 if field == "invoice_date" and re.search(r"\bdue\s+$", text[:match.start()], re.I):
                     continue
@@ -135,8 +135,12 @@ def rank(proposal):
     return proposal["page"], proposal["distance"], proposal["word_span"]
 
 
-def extract(doc, pages, *, exclude_po_box=False):
-    proposals = [p for page in pages for p in propose(page, exclude_po_box=exclude_po_box)]
+def extract(doc, pages, *, exclude_po_box=False, trial=None):
+    if trial:
+        from .improvements import trial_proposals
+        proposals = trial_proposals(pages, trial)
+    else:
+        proposals = [p for page in pages for p in propose(page, exclude_po_box=exclude_po_box)]
     fields = dict.fromkeys(FIELDS)
     for field in FIELDS:
         options = [p for p in proposals if p["field"] == field]
@@ -149,26 +153,28 @@ def extract(doc, pages, *, exclude_po_box=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--exclude-po-box", action="store_true")
-    postal = parser.parse_args().exclude_po_box
-    target = prediction_dir(postal)
+    add_variant_args(parser)
+    args = parser.parse_args()
+    postal, trial = args.exclude_po_box, args.trial
+    target = prediction_dir(postal, trial)
+    source = ocr_dir(trial)
     target.mkdir(parents=True, exist_ok=True)
     start = time.perf_counter()
     records, proposals = [], []
-    groups = groupby(read_lines(RUN / "ocr.jsonl"), key=lambda row: row["id"])
+    groups = groupby(read_lines(source / "ocr.jsonl"), key=lambda row: row["id"])
     for expected, (doc, group) in zip(DEV, groups, strict=True):
         pages = list(group)
         if doc != expected or [p["page"] for p in pages] != list(range(1, int(DEV[doc]["pages"])+1)):
             raise ValueError("Missing or unexpected development pages")
-        record, candidates = extract(doc, pages, exclude_po_box=postal)
+        record, candidates = extract(doc, pages, exclude_po_box=postal, trial=trial)
         records.append(record)
         proposals.extend(candidates)
     save_lines(target / "extractions.jsonl", records)
     save_lines(target / "proposals.jsonl", proposals)
     save_json(target / "predictions.json", {
-        "version": POSTAL_VERSION if postal else VERSION,
+        "version": version_for(postal, trial),
         "documents": len(records), "proposals": len(proposals),
-        **({"ocr_sha256": digest(RUN / "ocr.jsonl")} if postal else {}),
+        **({"ocr_sha256": digest(source / "ocr.jsonl")} if postal or trial else {}),
         "extraction_seconds": round(time.perf_counter()-start, 3),
         "sha256": {n: digest(target / n) for n in ("extractions.jsonl", "proposals.jsonl")},
     })

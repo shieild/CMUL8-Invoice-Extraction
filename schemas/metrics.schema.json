@@ -4,7 +4,19 @@
   "type": "object",
   "properties": {
     "version": {
-      "enum": ["tesseract-rules-v1", "tesseract-rules-v1-no-po-box"]
+      "enum": [
+        "tesseract-rules-v1",
+        "tesseract-rules-v1-no-po-box",
+        "rules-v2-weight",
+        "rules-v2-clean",
+        "rules-v2-boxes",
+        "rules-v2-page",
+        "rules-v2-nearby",
+        "rules-v2-combined",
+        "rules-v2-combined_200",
+        "rules-v2-refined",
+        "rules-v2-refined_200"
+      ]
     },
     "split": {
       "const": "development"
