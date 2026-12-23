@@ -1,0 +1,11 @@
+{
+  "version": "tesseract-rules-v1-no-po-box",
+  "documents": 200,
+  "proposals": 817,
+  "ocr_sha256": "d1a3f68ad7a9cc7b4518a3ed9fd92ec7b7bb75fafb46a1cfa8fdac7c6f469548",
+  "extraction_seconds": 1.304,
+  "sha256": {
+    "extractions.jsonl": "734f66f723ddb8119cff4fa040148dcc0d1e3d5b9f0136b32f9659fcf5ae521a",
+    "proposals.jsonl": "ca0f4962810718688669956744943cd1a7b5a2364932eb9b0ba4e31e74094ff4"
+  }
+}

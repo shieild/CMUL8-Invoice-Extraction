@@ -2,7 +2,7 @@
 
 ## Scope and sources
 
-This log covers dataset preparation, the frozen split, development-only annotation exploration and the first OCR baseline. OCR and evaluation began only in the baseline section below. No solution freeze, Label Studio work, baseline tuning or test run has taken place.
+This log covers dataset preparation, the frozen split, development-only annotation exploration, the first OCR baseline and one postal-box experiment. OCR and evaluation began only in the baseline section below. No solution freeze, Label Studio work or test run has taken place.
 
 The source is [Salesforce's INV-CDIP release](https://github.com/salesforce/inv-cdip/tree/80a7c2cfb6838f4a02d04257444b528837d6fda9) by Gao et al., *Field Extraction from Forms with Unlabeled Data* (2022). Its [download script](https://github.com/salesforce/inv-cdip/blob/80a7c2cfb6838f4a02d04257444b528837d6fda9/download_data.py) maps the **labeled** option to `test_set.txt`. That file supplies our entire population. Our 150 test IDs are a new assignment split. The unlabeled list and corpus were never fetched. The [release terms](https://github.com/salesforce/inv-cdip#license) say CC BY-NC 4.0 for the dataset and refer readers to [UCSF's separate copyright guidance](https://www.industrydocuments.ucsf.edu/help/copyright/) for underlying documents. Keep the scans and annotations private.
 
@@ -194,3 +194,26 @@ python -m uv run --locked python notebooks/02_error_analysis.py
 **Time spent.** The baseline session ran from 11:27:01 to 11:41:20 IST through the final checks and trace commit `dba088c`, about 14 minutes 19 seconds of assisted wall time. This includes setup, coding, two OCR runs, analysis, validation and documentation, excluding this closing note and documentation commit. Some activities overlapped. The trace snapshot ends before export and final checks. The last validation, score replay and seven tests passed. Git showed no split difference against `70f5ad4` and no change to the saved OCR, extractions, proposals or rules against `1596c1f`.
 
 **Stopping point.** No frozen split change, test run, final solution freeze, Label Studio import or baseline improvement. Preserve the current results for later comparison. The next separately authorized step could review the saved proposals, especially purchase orders and repeated monetary amounts.
+
+## Experiment 1 · excluding postal boxes on 23 December 2026
+
+**Question.** Does ignoring mailbox addresses reduce false purchase orders without losing real orders? I kept the frozen 200 development documents, all 296 saved OCR pages, the other four fields, ranking and evaluation criteria fixed. The experiment uses the same OCR fingerprint. It did not open any test documents or annotations.
+
+**Observation and change.** In development OCR, 98 abbreviated PO anchors had BOX as the next token. I also found Bax and BOK. The optional rule marks a same-line postal phrase and its numeric mailbox identifier before matching, so neither can supply purchase-order evidence. This allows a genuine order elsewhere on the line or PDF to win. It does not reject all lines containing BOX. See the [contract](DATA_CONTRACTS.md#postal-box-experiment) for scope.
+
+```powershell
+python -m uv run --locked python -m cmul8_invoice_extraction.extract --exclude-po-box
+python -m uv run --locked python -m cmul8_invoice_extraction.score --exclude-po-box
+python -m uv run --locked python -m cmul8_invoice_extraction.validate --exclude-po-box
+python -m uv run --locked python -m cmul8_invoice_extraction.score --exclude-po-box --check
+python -m uv run --locked python notebooks/03_postal_experiment.py
+python -m uv run --locked python -m unittest discover -s tests -v
+```
+
+The first two commands created the trial once. Use the validation, score check and comparison commands for the saved results. Extraction took 1.304 seconds. I also ran validation and the score check without the flag to verify the baseline. Both versions replayed exactly. All 12 tests passed.
+
+**Results.** Purchase order candidates fell from 267 to 94 and selections from 110 to 55. Correct values increased from 10 to 16, incorrect from 100 to 39 and missed from 51 to 45. Purchase order value F1 went from 11.70% to 27.59% and joint F1 from 9.36% to 22.41%. Of 67 changed selections, 55 went from wrong to blank, 5 became correct in value and location, 1 became correct in value alone and 6 remained wrong. The other fields were unchanged. The nearby BOX diagnostic dropped from 65 to zero. This is a development result, and the variants were chosen after seeing development OCR.
+
+**Limitations and decision.** Keep this rule as an optional improvement. On `ffcy0002`, the mailbox number was excluded, but the rule then selected `MI108` from page 2, still incorrect. Only 16 of 61 annotated orders were found. A later experiment could examine the remaining identifier and ranking errors. [Changed documents](reports/postal_changes.csv) and [experiment metrics](artifacts/development/baseline_v1_no_po_box/scoring/metrics.json) are separate from the baseline.
+
+**Time and issue log.** 11:54:54–12:00:12 IST, about 5 minutes 18 seconds of assisted wall time through implementation commit `dd3ad02`, excluding this closing entry and results commit. An initial trace safety check detected the project author email in terminal output and stopped the export. After masking it, I verified the paired events and saved the redacted snapshot.

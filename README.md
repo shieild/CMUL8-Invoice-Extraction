@@ -2,7 +2,7 @@
 
 This is the first local OCR baseline for [Salesforce INV-CDIP](https://github.com/salesforce/inv-cdip). It reads every page with Tesseract, finds plausible answers near printed keywords and saves the words that support each answer. No external inference service is used.
 
-**Current scope** — development only. The first saved predictions are in commit `1596c1f`, before scoring. There is no improved system, final solution freeze, test run, Label Studio review or demo yet.
+**Current scope** — development only. The first saved predictions are in commit `1596c1f`, before scoring. The [postal address experiment](#postal-address-experiment) is separate. No final solution freeze, test run, Label Studio review or demo has taken place.
 
 ## Development results
 
@@ -14,6 +14,32 @@ All 200 PDFs completed, covering 296 pages. The rules selected 535 answers from 
 | Value, page and box IoU ≥ 0.50 | 35.89% | 28.92% | 32.03% |
 
 See the [baseline report](reports/development_baseline.md) for per-field scores, limitations and concrete errors. These are development measurements. They do not estimate held-out accuracy.
+
+## Postal address experiment
+
+The optional `--exclude-po-box` switch prevents postal boxes from supplying a purchase order keyword or mailbox number. It reuses the same 296 OCR pages and scoring rules. All other field selections are unchanged.
+
+| Purchase order result | Original | Excluding postal boxes |
+| --- | ---: | ---: |
+| Correct / incorrect / missed | 10 / 100 / 51 | 16 / 39 / 45 |
+| Value precision | 9.09% | 29.09% |
+| Value recall | 16.39% | 26.23% |
+| Value F1 | 11.70% | 27.59% |
+| Joint precision | 7.27% | 23.64% |
+| Joint recall | 13.11% | 21.31% |
+| Joint F1 | 9.36% | 22.41% |
+
+Across all five fields, micro value F1 rose from 47.37% to 50.70% and joint F1 from 32.03% to 34.44%. The filter retained all ten correct purchase orders and recovered six. Most of the benefit came from leaving 55 incorrect answers blank. On `mfmj0110`, mailbox number `25065` gave way to the correct order `329E`. On `ffcy0002`, removing `11000` exposed another wrong answer on page 2. Only 16 of 55 selected orders were correct, so review is still important.
+
+After setup, check the [saved experiment](artifacts/development/baseline_v1_no_po_box/), [metrics](artifacts/development/baseline_v1_no_po_box/scoring/metrics.json) and [67 changed selections](reports/postal_changes.csv) with the [comparison cells](notebooks/03_postal_experiment.py). Scoring requires the local development annotations.
+
+```powershell
+python -m uv run --locked python -m cmul8_invoice_extraction.validate --exclude-po-box
+python -m uv run --locked python -m cmul8_invoice_extraction.score --exclude-po-box --check
+python -m uv run --locked python notebooks/03_postal_experiment.py
+```
+
+To regenerate in a fresh directory, first follow the full replay below. Before clearing `CMUL8_RUN_DIR`, rerun the extraction, scoring and validation commands with `--exclude-po-box` appended. Omit `--check` for the first scoring pass. The original commands still give the baseline.
 
 ## What the system looks for
 

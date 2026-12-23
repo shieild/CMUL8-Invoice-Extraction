@@ -48,6 +48,14 @@ One row per proposed occurrence, including rejected alternatives. The first real
 - A right-hand candidate's distance counts intervening words. Below uses 6 plus the vertical gap divided by page height and absolute horizontal offset divided by width. Lower wins. Multiple keywords supporting the same field and span collapse to the closest one. Repeated values at different positions stay separate.
 - Choose the earliest page that has a candidate, then the smallest distance, then earliest word span. This intentionally simple rule can favor a wrong early answer. Exactly one occurrence per non-null document field has `selected=true`. The scorer never substitutes a better alternative using reference data.
 
+### Postal-box experiment
+
+The optional version `tesseract-rules-v1-no-po-box` writes records, proposals, prediction metadata and scoring results under the sibling directory [baseline_v1_no_po_box](artifacts/development/baseline_v1_no_po_box/). Its required `ocr_sha256` links to the unchanged baseline OCR and run metadata. Reported OCR seconds describe the shared source run. The new extraction itself took 1.304 seconds. Proposal IDs are unique within a run. Use version plus proposal ID when comparing across runs.
+
+Before pairing purchase-order keywords and values, the rule marks a postal phrase and its optional numeric mailbox ID on the same OCR line. It handles punctuation, case, `P.O.`, `Post Office`, and OCR variants such as `B0X`, `Bax` and `BOK`. Only marked words are excluded for this field. Other matches on the line or on later pages remain eligible. It does not handle all street addresses or postal phrases split across OCR lines.
+
+[postal_changes.csv](reports/postal_changes.csv) contains changed selected proposal IDs only. Each row identifies the document and the before/after proposal, normalized value and scoring outcome. Empty cells mean no selection. Outcomes are `blank`, `wrong`, `value_only` and `joint`. The [comparison notebook](notebooks/03_postal_experiment.py) verifies the rows against both saved runs.
+
 ### Coordinates
 
 All OCR and proposal boxes use integer image pixels `[x1, y1, x2, y2]` from the top left, increasing right and down. Right and bottom are exclusive. Take the smallest rectangle enclosing the supporting words. Require positive area within the declared page dimensions.
