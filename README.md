@@ -1,6 +1,6 @@
 # CMUL8 invoice understanding · development experiments
 
-**Human review, round 3.** The [export](artifacts/review/round_03/export.json), [change log](artifacts/review/round_03/changes.jsonl) and [summary](artifacts/review/round_03/review.json) cover nine pages from seven development invoices. Across the nine pages, 16 proposals were accepted, four corrected, one rejected and ten regions added. The only change since [round 2](artifacts/review/round_02/) is the total amount added on Task 5. [Round 1](artifacts/review/round_01/) and all original proposals remain available. See the [walkthrough](label_studio/REVIEW.md) and [local project](http://127.0.0.1:8091/projects/1/data).
+**Human review, round 3.** The [captioned review guide](evidence/label_studio/README.md) maps 22 private screenshots to nine pages from seven development invoices. The [export](artifacts/review/round_03/export.json), [changes](artifacts/review/round_03/changes.jsonl) and [summary](artifacts/review/round_03/review.json) record 16 accepted proposals, four corrections, one rejection and ten additions. The reviewer added the Task 5 total after [round 2](artifacts/review/round_02/). [Round 1](artifacts/review/round_01/) and the original proposals remain available. Open `data/review-evidence/index.html` on the review computer.
 
 **Recommended development run** — [refined_200](artifacts/development/baseline_v1_trials/refined_200/) reached 58.03% value F1 and 52.01% joint F1. It keeps the PO Box filter, rejects weights, searches by position, checks repeated answers on page 1 and expands tight rectangles. The [comparison report](reports/improvements.md) explains why we kept the 200 dpi OCR. The first baseline remains the default for reproducing earlier work.
 
@@ -34,7 +34,7 @@ Remove-Item Env:CMUL8_RUN_DIR
 
 This is the first local OCR baseline for [Salesforce INV-CDIP](https://github.com/salesforce/inv-cdip). It reads every page with Tesseract, finds plausible answers near printed keywords and saves the words that support each answer. No external inference service is used.
 
-**Current scope** — development only. The first saved predictions are in commit `1596c1f`, before scoring. The [postal address experiment](#postal-address-experiment) is separate. No final solution freeze, test run, Label Studio review or demo has taken place.
+**Current scope** ? development only. The first saved predictions are in commit `1596c1f`, before scoring. The [postal address experiment](#postal-address-experiment) is separate. Human review has been completed on nine pages. The solution freeze, test run and demo are pending.
 
 ## Development results
 
@@ -138,7 +138,7 @@ The [manifest](splits/manifest.csv) and [similar pairs](splits/similar_pairs.csv
 - [Data contracts](DATA_CONTRACTS.md) describe the [schemas](schemas/), selection, normalization, coordinate conventions and scoring rules.
 - [Saved words](artifacts/development/baseline_v1/ocr.jsonl), [error log](artifacts/development/baseline_v1/errors.jsonl), [document extractions](artifacts/development/baseline_v1/extractions.jsonl), [grounded proposals](artifacts/development/baseline_v1/proposals.jsonl) and [prediction fingerprints](artifacts/development/baseline_v1/predictions.json) belong to this baseline.
 - [Scores](artifacts/development/baseline_v1/scoring/metrics.json) and [document disagreements](artifacts/development/baseline_v1/scoring/disagreements.jsonl) are separated from predictions. Original development references remain in `data/inv-cdip/annotation/`.
-- [Agent traces](agent_traces/) contain redacted local session excerpts. Human exports and test predictions are pending.
+- [Agent traces](agent_traces/) contain redacted local session excerpts. [Review artifacts](artifacts/review/) and [screenshot captions](evidence/label_studio/captures.csv) are separate from predictions.
 
 ## Label Studio setup and replay
 

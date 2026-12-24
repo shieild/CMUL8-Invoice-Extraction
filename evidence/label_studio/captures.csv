@@ -1,0 +1,23 @@
+source,task,document,page,stage,caption,sha256
+Screenshot 2026-12-23 162625.png,1,lfdl0024,1,loaded,The four imported regions are listed before submission. The scan shows invoice 04074 and the date and total.,5a00d0b70d3917a68fb8991cdf9094f566916f6457547589997e734f6b19425c
+Screenshot 2026-12-23 163044.png,1,lfdl0024,1,accepted,The saved annotation shows 04074 with its leading zero. All four values and boxes match the original suggestions.,6574701e4314c72101fd141b4b3b3bcc1936bd56baafc48e1377dd6144ec9257
+Screenshot 2026-12-23 163450.png,2,kgpj0035,1,before,The invoice-number suggestion reads 408. The printed Invoice No. is 171200.,64d15cf45332d5ec600fff62c138bb66848f796cd9b9bfb68acbc4304797f505
+Screenshot 2026-12-23 163618.png,2,kgpj0035,1,rejected,The incorrect number region has been removed. Only date and total remain at this point in the edit.,c159c819d62d6c77d7d1a96e850f9fbaea1d06ca7c72ed68765ff1d7b2a0a3dc
+Screenshot 2026-12-23 164116.png,2,kgpj0035,1,added,The reviewer drew a new box for 171200. The export records a rejection and a separate addition.,a806e2d9fe4f92c9c214ae6bc78f917aa733b2a6a8fc5808cafee7ebf7d9148d
+Screenshot 2026-12-23 164629.png,3,hzpn0004,1,before,The box covers 96-01 and leaves out the CBH prefix.,7c96bda96020025b9725dfa44c627f64ba3333344434ed1a8054556533f81f68
+Screenshot 2026-12-23 165102.png,3,hzpn0004,1,corrected,The same region now includes CBH 96-01. Its left edge moved from pixel 1292 to 1213.,159151dd2bf62df3bb692e36aab6ca0c367fe79fff40a0a7c4a591bf91db25c9
+Screenshot 2026-12-23 165932.png,4,gmfh0118,1,before,Only the date and invoice number have suggestions. The total has no box.,0e908b704be2ba26ec41fd41bdf553d2bbd9088539a5546e9451ab32fc8a1d27
+Screenshot 2026-12-23 170158.png,4,gmfh0118,1,added,A new total_amount box near the bottom captures 2851.75.,d440b3796b295735c06744a11fd5d95be98cf9b94a4514a645724c94dd0f3227
+Screenshot 2026-12-23 172725.png,5,mkhn0043,1,intermediate,The region is labeled as a date while its text still reads 1504500. This edit was in progress.,9664f8d7cb16ab887e34e0fe49d691ac775068b7ef91f282c122addb43f5f9af
+Screenshot 2026-12-23 173200.png,5,mkhn0043,1,intermediate,The selected date displays 1995-05-23. The region list still lacks an invoice number.,4c313cd883d13290eab687b85d81b3d568fbebcca097d69a918a2d997c8a3087
+Screenshot 2026-12-23 173259.png,6,pnnp0115,1,before,Page 1 has an invoice number and total but no invoice date region.,69a125c4156d6ca7907a467337aa9269133719dba17403fe077ec8b2f6a78f17
+Screenshot 2026-12-23 173627.png,6,pnnp0115,1,intermediate,The date was entered as 1985-01-07 here. The exported date is 1985-07-01. This image documents an earlier entry only.,a3112b9307636d92669b687f9ad06f13ce0d67672c0630d35cd66482fdff0571
+Screenshot 2026-12-23 174802.png,5,mkhn0043,1,intermediate,The region list shows two dates and the amount due before the invoice number was restored.,3d97f24a2ab36a509d014d3baf1faf45f3de0c106ed2181a7584f455ad007370
+Screenshot 2026-12-23 174957.png,7,pnnp0115,2,before,On page 2 the original date 1985-07-01 is selected. It is the only suggested region.,eaa90eb2d247491f9d492b4ccde8aea66fac4728406e55b258d55e8012d54100
+Screenshot 2026-12-23 175523.png,7,pnnp0115,2,reviewed,The reviewer added the number and total. The selected total is 2244.90. The export also records a four-pixel upward shift of the date box.,3a868bfab0d7d7865e5a4caeb91b9e67f05c479fae0e9cecca3b371ec9ee2c5c
+Screenshot 2026-12-23 175710.png,8,fsyl0189,1,before,The proposed total 0.10 points to a figure in the table.,13a8fcc6466b7cb0dd2e890b44e34ee8df7e81d37e1ad615b21f78d6aac82905
+Screenshot 2026-12-23 180204.png,8,fsyl0189,1,corrected,"The same region moved to the printed total and now reads 45715.00. Its left and top edges moved from (1258, 1084) to (1370, 1522).",627ab978bdc1ecad5bfc0987912234056e2e80228207668ac8b5c3a0d587b44d
+Screenshot 2026-12-23 180654.png,9,fsyl0189,2,before,Page 2 opens with no proposed regions.,c0cd6fefdab6ef672eff0ea6c923838109b71821118945f4ed0a253cff2fe2a9
+Screenshot 2026-12-23 180915.png,9,fsyl0189,2,added,The submitted page has three manually drawn regions. The selected date reads 2002-12-12.,5c89058270e0b2f7e189e6b027246e4c24b42beeb6b081b92dcbb07343aed1b6
+Screenshot 2026-12-23 182313.png,5,mkhn0043,1,intermediate,The new number reads 154500 here. The corrected export contains 1504500.,57413b1d3d75069babd01c7495fcc74b9eb95df46c7305c339bd68b096a8bf6a
+Screenshot 2026-12-23 182742.png,5,mkhn0043,1,intermediate,The selected date reads 1995-05-23. The total_amount region was added later and is absent here.,5c94d076beb07f3c0e6899b75369cc2efca752ec25476b6aeb18fc04bebb4953
