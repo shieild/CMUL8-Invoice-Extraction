@@ -1,6 +1,6 @@
-# Development baseline data contracts
+# Invoice extraction data contracts
 
-All paths below are relative to [the saved run](artifacts/development/baseline_v1/). JSONL is UTF-8, one complete object per line, no enclosing array or trailing commas. The validator checks each object using JSON Schema Draft 2020-12 and then checks relationships across files.
+The development baseline paths are relative to [the saved run](artifacts/development/baseline_v1/). JSONL is UTF-8, one complete object per line, no enclosing array or trailing commas. The validator checks each object using JSON Schema Draft 2020-12 and then checks relationships across files.
 
 ```powershell
 python -m uv run --locked python -m cmul8_invoice_extraction.validate
@@ -11,7 +11,7 @@ Validation needs only saved outputs and project files. Scoring additionally need
 
 ## Inputs and identity
 
-- [Frozen manifest](splits/manifest.csv) commit `70f5ad4c386235446ff071fc05b455c0b6046afd`, SHA-256 `0c679e408e4a6b3f776eb64ea143fb1de6cb61b65de3297e5ef50a24ab815c35`. Each ID is four lowercase letters and four digits. The SHA check pins the complete ID set, split, PDF hashes and page counts. Only development rows can supply input paths.
+- [Frozen manifest](splits/manifest.csv) commit `70f5ad4c386235446ff071fc05b455c0b6046afd`, SHA-256 `0c679e408e4a6b3f776eb64ea143fb1de6cb61b65de3297e5ef50a24ab815c35`. Each ID is four lowercase letters and four digits. The SHA check pins the complete ID set, split, PDF hashes and page counts. Only rows from the requested split can supply input paths. Development is the default.
 - [Field mapping](artifacts/chosen_fields.json) · [schema](schemas/chosen_fields.schema.json). Five fixed names, corresponding case-sensitive dataset labels and reasons. A missing prediction is JSON `null`. A zero amount is a string value, never a missing prediction.
 - [Run metadata](artifacts/development/baseline_v1/run.json) · [schema](schemas/run.schema.json). Source and model fingerprints, versions, UTC start time, rendering settings, CPU worker count, processing seconds and document counts. [Prediction metadata](artifacts/development/baseline_v1/predictions.json) · [schema](schemas/predictions.schema.json) holds extraction duration, counts and output hashes. The writers use exclusive creation to protect prior results.
 
@@ -93,3 +93,12 @@ The [full JSON export schema](schemas/review_export.schema.json) applies per tas
 Each [change row](schemas/review_change.schema.json) in changes.jsonl links a numeric task and annotation to a document, page, region ID and original proposal ID. Each non-null before/after state includes field, text and pixel box. The action is inferred from the final submission, not an individual button click. The same region ID with identical content is accepted. A changed label, text or box is corrected. A removed region is rejected with null after. A new region is added with null proposal ID and before. Redrawing or moving between page tasks yields removal and addition. Review data stays page-specific and never replaces extraction JSONL.
 
 [Export instructions](label_studio/REVIEW.md#after-your-manual-review) preserve the downloaded bytes as export.json in a fresh review directory. The check-review command replays changes and verifies the summary. [Round 3](artifacts/review/round_03/) contains the latest real submissions. The [screenshot index](evidence/label_studio/captures.csv) links original filenames and SHA-256 hashes to task, document, one-based page, stage and caption. Intermediate edits may differ from the submitted annotation. Text includes any trailing line breaks entered during review. Structural validation does not establish that dates or field assignments are correct. The [temporary synthetic tests](tests/test_label.py) only exercise code paths.
+
+## Frozen test evaluation
+
+The test path uses the same five fields, one-based pages, pixels, normalization, ranking and one-to-one scoring conventions described above. [Frozen configuration](artifacts/solution_freeze.json) records model settings and source hashes. [Test provenance](artifacts/test/provenance.json) links the solution and split commits and the hashes of both prediction sets and their common input. Source fingerprints use original working-tree bytes. Git checkouts with different line endings can give different source hashes. JSON and JSONL files are pinned to LF.
+
+- `artifacts/test/ocr/` holds the shared run, words and page errors. The run version identifies the baseline OCR pipeline. Its split is test. 150 ordered test IDs and the declared pages are required. The validator replays selection and geometry rules without reading labels.
+- `artifacts/test/{baseline,final}/` each contain predictions.json, extractions.jsonl, proposals.jsonl and scoring/{metrics.json,disagreements.jsonl}. The final prediction metadata also references the shared OCR hash. Both methods use the existing [schemas](schemas/). The scorer checks the partition, version and file hashes for both methods before reading test references.
+- `reports/test_comparison.csv` has one row per field or pooled micro result and measure. Gains and losses count document-field pairs switching match status. F1 deltas are percentage points calculated from stored six-place scores. All other rate columns are fractions. The [reporting script](scripts/compare_test.py) reads the committed results only.
+- [Test restoration](scripts/fetch_test.py) uses the pinned release from scripts/download.py and verifies PDF hashes individually. For this evaluation the SHA-256 of raw annotation files concatenated in manifest test order is `9c3a24d985010b3375e6dcec8000d31e317d3f2e537c8ee29864761f1b7672aa`. Compare it to the printed digest before reproducing scores. Original annotations and scans stay under ignored data/inv-cdip/.

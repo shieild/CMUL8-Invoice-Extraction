@@ -1,4 +1,19 @@
-# CMUL8 invoice understanding · development experiments
+# CMUL8 invoice understanding and extraction
+
+**Held-out results.** Across all 150 test invoices, normalized value F1 improved from 51.08% to 58.50%. Joint value and location F1 improved from 34.29% to 50.24%. The [comparison report](reports/test_comparison.md) covers failures, runtime and layout groups. See [per-field metrics](reports/test_comparison.csv) and [reproduction commands](#reproduce-the-held-out-evaluation).
+
+| Checkpoint | Git commit | Contents |
+|---|---|---|
+| Frozen split | `70f5ad4c386235446ff071fc05b455c0b6046afd` | [Manifest](splits/manifest.csv) |
+| Frozen solution | `92882581d1743b119614a66d6d1a4c4aa582236f` | [Settings and code hashes](artifacts/solution_freeze.json) |
+| Test predictions before scoring | `7974d4cedcb3fdcf55a43d70cfb97007e009300a` | [Provenance and file hashes](artifacts/test/provenance.json) |
+
+| Test method | Saved outputs | Evaluation |
+|---|---|---|
+| Original baseline | [Extractions](artifacts/test/baseline/extractions.jsonl), [boxes](artifacts/test/baseline/proposals.jsonl) | [Scores](artifacts/test/baseline/scoring/metrics.json), [disagreements](artifacts/test/baseline/scoring/disagreements.jsonl) |
+| Frozen refined_200 | [Extractions](artifacts/test/final/extractions.jsonl), [boxes](artifacts/test/final/proposals.jsonl) | [Scores](artifacts/test/final/scoring/metrics.json), [disagreements](artifacts/test/final/scoring/disagreements.jsonl) |
+
+The [process log](PROCESS.md) records the sequence of work. The presentation and permitted public screenshot evidence remain outstanding.
 
 **Human review, round 3.** The [captioned review guide](evidence/label_studio/README.md) maps 22 private screenshots to nine pages from seven development invoices. The [export](artifacts/review/round_03/export.json), [changes](artifacts/review/round_03/changes.jsonl) and [summary](artifacts/review/round_03/review.json) record 16 accepted proposals, four corrections, one rejection and ten additions. The reviewer added the Task 5 total after [round 2](artifacts/review/round_02/). [Round 1](artifacts/review/round_01/) and the original proposals remain available. Open `data/review-evidence/index.html` on the review computer.
 
@@ -34,7 +49,7 @@ Remove-Item Env:CMUL8_RUN_DIR
 
 This is the first local OCR baseline for [Salesforce INV-CDIP](https://github.com/salesforce/inv-cdip). It reads every page with Tesseract, finds plausible answers near printed keywords and saves the words that support each answer. No external inference service is used.
 
-**Current scope** ? development only. The first saved predictions are in commit `1596c1f`, before scoring. The [postal address experiment](#postal-address-experiment) is separate. Human review has been completed on nine pages. The solution freeze, test run and demo are pending.
+The first development predictions were committed in `1596c1f` before scoring. The [postal address experiment](#postal-address-experiment) and subsequent development trials are separate from the test results.
 
 ## Development results
 
@@ -129,7 +144,7 @@ The first OCR run downloads the pinned [English fast model](https://github.com/t
 
 The [manifest](splits/manifest.csv) and [similar pairs](splits/similar_pairs.csv) were frozen in `70f5ad4` before OCR. The source labeled list covers 350 IDs. I grouped visually similar first pages, ordered groups using the fixed seed `CMUL8-INV-CDIP-v1` and took a whole-group combination totaling 200 development PDFs. The remaining 150 are held out. The intent was to sample varied layouts and scan quality without using field values. There are no verified vendor or quality strata. [PROCESS.md](PROCESS.md) records decisions, timings and two borderline similarities found in a later check.
 
-[common.py](src/cmul8_invoice_extraction/common.py) checks the manifest fingerprint, sizes, uniqueness and disjointness before building the development allowlist. No baseline command accepts arbitrary input IDs or a test mode. The earlier full-corpus preparation scripts are outside this workflow. Keep PDFs, original references and images under ignored `data/`. Salesforce states [CC BY-NC 4.0](https://github.com/salesforce/inv-cdip#license) for INV-CDIP and points to [UCSF guidance](https://www.industrydocuments.ucsf.edu/help/copyright/) for underlying documents. Treat OCR text and traces as sensitive when considering redistribution. Nothing has been published.
+[common.py](src/cmul8_invoice_extraction/common.py) checks the manifest fingerprint, sizes, uniqueness and disjointness before building separate allowlists. Commands default to development. Explicit test options accept only the two frozen methods. No arbitrary IDs are accepted. The earlier full-corpus preparation scripts are outside this workflow. Keep PDFs, original references and images under ignored `data/`. Salesforce states [CC BY-NC 4.0](https://github.com/salesforce/inv-cdip#license) for INV-CDIP and points to [UCSF guidance](https://www.industrydocuments.ucsf.edu/help/copyright/) for underlying documents. Treat OCR text and traces as sensitive when considering redistribution. Nothing has been published.
 
 ## Repository guide
 
@@ -161,4 +176,38 @@ The [launcher](label_studio/start.py) starts a loopback-only server on port 8091
 .\data\ls-env\Scripts\python.exe label_studio/import_project.py
 ```
 
-The script creates a project and registers the image subdirectory. It only imports into an empty project and checks every saved prediction and image hash on repeat runs. Do not sync image storage or reimport tasks manually. Read the [contracts](DATA_CONTRACTS.md#label-studio-development-review) and [review guide](label_studio/REVIEW.md). Save revisions under a new round directory. Authorized screenshot evidence belongs in `evidence/label_studio/`. No solution freeze or test run has occurred.
+The script creates a project and registers the image subdirectory. It only imports into an empty project and checks every saved prediction and image hash on repeat runs. Do not sync image storage or reimport tasks manually. Read the [contracts](DATA_CONTRACTS.md#label-studio-development-review) and [review guide](label_studio/REVIEW.md). Save revisions under a new round directory. Authorized screenshot evidence belongs in `evidence/label_studio/`.
+
+## Reproduce the held-out evaluation
+
+[Solution freeze](artifacts/solution_freeze.json) ? [split manifest](splits/manifest.csv) ? [shared OCR](artifacts/test/ocr/) ? [baseline predictions](artifacts/test/baseline/) ? [final predictions](artifacts/test/final/) ? [comparison](reports/test_comparison.md)
+
+Use the project environment and repository root. To check the saved predictions without downloading any invoices, run the two validation commands below. These check saved OCR, replay the rules and verify schemas and links to scores. To recompute scores, fetch only the 150 reference files from the pinned source and use `--check`. This does not run OCR or overwrite the reported scores.
+
+```powershell
+python -m uv run --locked python -m cmul8_invoice_extraction.validate --test baseline
+python -m uv run --locked python -m cmul8_invoice_extraction.validate --test final
+python -m uv run --locked python scripts/fetch_test.py annotation
+python -m uv run --locked python -m cmul8_invoice_extraction.score --test baseline --check
+python -m uv run --locked python -m cmul8_invoice_extraction.score --test final --check
+```
+
+For a full replay, choose a new ignored directory in PowerShell. Both methods use the same page images, OCR settings and model, so the 200 dpi OCR pass is shared. Save and validate both prediction sets before accessing labels. The following writes separate replay artifacts. Stop if a command fails. The checked-in test results are write-protected by exclusive file creation.
+
+```powershell
+$env:CMUL8_TEST_DIR = 'data/test-replay-01'
+python -m uv run --locked python scripts/fetch_test.py pdf
+python -m uv run --locked python -m cmul8_invoice_extraction.ocr --test
+foreach ($method in 'baseline','final') {
+    python -m uv run --locked python -m cmul8_invoice_extraction.extract --test $method
+    python -m uv run --locked python -m cmul8_invoice_extraction.validate --test $method --predictions-only
+}
+python -m uv run --locked python scripts/fetch_test.py annotation
+foreach ($method in 'baseline','final') {
+    python -m uv run --locked python -m cmul8_invoice_extraction.score --test $method
+    python -m uv run --locked python -m cmul8_invoice_extraction.validate --test $method
+}
+Remove-Item Env:CMUL8_TEST_DIR
+```
+
+Run `python -m uv run --locked python scripts/compare_test.py` to verify the [comparison CSV](reports/test_comparison.csv) against the committed outputs without running OCR or loading annotations. See [data contracts](DATA_CONTRACTS.md#frozen-test-evaluation) for fingerprints.
