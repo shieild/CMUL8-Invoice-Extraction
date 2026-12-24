@@ -1,0 +1,10 @@
+{
+  "version": "tesseract-rules-v1",
+  "documents": 150,
+  "proposals": 764,
+  "extraction_seconds": 0.307,
+  "sha256": {
+    "extractions.jsonl": "b6ed4c5e1f51c535833cf5620dc30b8614cd3011bcbc78e70444960cc9a519b3",
+    "proposals.jsonl": "5702da5cc197686984008f1d91bfd233b9b14ceae6baf8be6f2dd93828e9a48f"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "version": "rules-v2-refined_200",
+  "documents": 150,
+  "proposals": 748,
+  "ocr_sha256": "83d2148ba5966c7994ca14e50c360acdcbf3b4367c90613b219e4dc3c3714bb8",
+  "extraction_seconds": 0.934,
+  "sha256": {
+    "extractions.jsonl": "84e8a3a21f5a8044ec3117822e6853ce777e37dd5feb33a20e4e5c208f05c9f3",
+    "proposals.jsonl": "bbe3dc74f9f97a46218fa8b04b16411bfbf70215abebc7d4f1e67b69081f19bc"
+  }
+}
