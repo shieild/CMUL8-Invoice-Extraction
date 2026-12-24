@@ -1,5 +1,7 @@
 # Manual review guide
 
+The [saved review](../artifacts/review/round_03/) is complete. These are replay instructions. Use a separate local project for new edits. The [caption guide](../evidence/label_studio/README.md) documents the actual review.
+
 ## Open the prepared project
 
 1. Open [Label Studio](http://127.0.0.1:8091/user/login/) and sign in as `reviewer@invoice.local`. Find the generated password in the local file `data/review-password.txt`. Keep that file private. No signup, import, model backend or storage sync is needed.
@@ -50,8 +52,8 @@ Capture only actions you actually performed. Use other development examples if n
 From the project data manager choose **Export → JSON** (full JSON including annotations). Save locally as `data/review.json`. Use a new output directory for each export.
 
 ```powershell
-python -m uv run --locked python -m cmul8_invoice_extraction.label review data/review.json --output artifacts/review/round_01
-python -m uv run --locked python -m cmul8_invoice_extraction.label check-review --output artifacts/review/round_01
+python -m uv run --locked python -m cmul8_invoice_extraction.label review data/review.json --output artifacts/review/round_04
+python -m uv run --locked python -m cmul8_invoice_extraction.label check-review --output artifacts/review/round_04
 ```
 
 Inspect the completed page keys and the changes against the screenshots. Keep the original download private and check the export for personal metadata before sharing. Commit the actual reviewed export, change records, summary and permitted captioned screenshots after review. No human export or screenshot is included in the setup commit.

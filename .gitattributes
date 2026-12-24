@@ -1,3 +1,8 @@
 /splits/*.csv text eol=lf
 *.jsonl text eol=lf
 *.json text eol=lf
+# Preserve the byte fingerprints recorded at the solution freeze on Windows.
+*.py text eol=lf
+/.python-version text eol=lf
+/uv.lock text eol=lf
+/pyproject.toml text eol=lf

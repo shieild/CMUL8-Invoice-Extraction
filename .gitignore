@@ -11,3 +11,19 @@ wheels/
 
 # Local INV-CDIP scans, private annotations and scratch files
 /data/
+
+# Local credentials, review screenshots and demonstration recordings
+.env
+.env.*
+*.pem
+*.key
+*.sqlite3*
+review-password.txt
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.mp4
+*.mov
+*.webm
+*.zip

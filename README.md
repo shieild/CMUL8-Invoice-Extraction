@@ -13,7 +13,7 @@
 | Original baseline | [Extractions](artifacts/test/baseline/extractions.jsonl), [boxes](artifacts/test/baseline/proposals.jsonl) | [Scores](artifacts/test/baseline/scoring/metrics.json), [disagreements](artifacts/test/baseline/scoring/disagreements.jsonl) |
 | Frozen refined_200 | [Extractions](artifacts/test/final/extractions.jsonl), [boxes](artifacts/test/final/proposals.jsonl) | [Scores](artifacts/test/final/scoring/metrics.json), [disagreements](artifacts/test/final/scoring/disagreements.jsonl) |
 
-The [process log](PROCESS.md) records the sequence of work. The presentation and permitted public screenshot evidence remain outstanding.
+The [process log](PROCESS.md) records the sequence of work. The [Zoom demonstration](evidence/DEMO.md) awaits recording. Check [submission instructions and sharing restrictions](SUBMISSION.md) before publishing. The gallery is private while scan permissions remain unresolved.
 
 **Human review, round 3.** The [captioned review guide](evidence/label_studio/README.md) maps 22 private screenshots to nine pages from seven development invoices. The [export](artifacts/review/round_03/export.json), [changes](artifacts/review/round_03/changes.jsonl) and [summary](artifacts/review/round_03/review.json) record 16 accepted proposals, four corrections, one rejection and ten additions. The reviewer added the Task 5 total after [round 2](artifacts/review/round_02/). [Round 1](artifacts/review/round_01/) and the original proposals remain available. Open `data/review-evidence/index.html` on the review computer.
 
@@ -100,6 +100,16 @@ I chose the five fields with the most annotated development invoices. The [field
 | `amount_due` | 88 | Records the remaining payment, which can differ from the total |
 | `purchase_order` | 61 | Links an invoice to an order and has more examples than tax or due date |
 
+## Reproduce the exploration
+
+The [development field exploration](scripts/explore_dataset.py) expects first-page PNGs from the original grouping pass. On a clean checkout, after the setup below, restore the development inputs and recreate just those 200 first pages using the frozen allowlist. This never regenerates the manifest. The later comparison cells need the saved outputs and development annotations. Run the following from the project root.
+
+```powershell
+python -m uv run --locked python scripts/fetch_development.py --pdfs
+python -m uv run --locked python -c "import sys; sys.path.insert(0,'scripts'); from prepare import DATA, fingerprints; from cmul8_invoice_extraction.common import DEV; (DATA/'first_page').mkdir(exist_ok=True); print(sum(1 for doc in DEV if fingerprints(doc)))"
+python -m uv run --locked python scripts/explore_dataset.py
+```
+
 ## Run locally
 
 I used Windows x64, Python 3.11.18 (project pin 3.11), uv 0.14.0, an Intel i7-13700H and 16 GB RAM. Six worker processes run on CPU. No GPU, API key or separate Tesseract executable was needed. The tested Windows wheel for tesserocr 2.13.0 bundles Tesseract 5.5.4 and Leptonica. Other systems may require native Tesseract and Leptonica development libraries if a wheel is unavailable. PyMuPDF 1.28.2 renders the scans. Dependencies are in [pyproject.toml](pyproject.toml) and [uv.lock](uv.lock).
@@ -180,7 +190,7 @@ The script creates a project and registers the image subdirectory. It only impor
 
 ## Reproduce the held-out evaluation
 
-[Solution freeze](artifacts/solution_freeze.json) ? [split manifest](splits/manifest.csv) ? [shared OCR](artifacts/test/ocr/) ? [baseline predictions](artifacts/test/baseline/) ? [final predictions](artifacts/test/final/) ? [comparison](reports/test_comparison.md)
+[Solution freeze](artifacts/solution_freeze.json) | [split manifest](splits/manifest.csv) | [shared OCR](artifacts/test/ocr/) | [baseline predictions](artifacts/test/baseline/) | [final predictions](artifacts/test/final/) | [comparison](reports/test_comparison.md)
 
 Use the project environment and repository root. To check the saved predictions without downloading any invoices, run the two validation commands below. These check saved OCR, replay the rules and verify schemas and links to scores. To recompute scores, fetch only the 150 reference files from the pinned source and use `--check`. This does not run OCR or overwrite the reported scores.
 

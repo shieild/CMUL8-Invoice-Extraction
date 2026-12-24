@@ -52,3 +52,7 @@ Page count and similarity are two separate ways to group the same PDFs. The 83 v
 Both runs attempted, completed and scored 150 documents with zero failures. Shared CPU OCR took 54.487 seconds. Extraction took 0.307 seconds for the baseline and 0.934 seconds for the final method. Including OCR once per independent run gives 54.794 and 55.421 seconds. These times exclude scoring and validation. Peak GPU memory was 0 MiB. Three pairs of native image warnings appeared. All 245 pages returned nonempty word lists and the [page error log](../artifacts/test/ocr/errors.jsonl) is empty.
 
 See the [per-field counts and metrics](test_comparison.csv), [baseline scores](../artifacts/test/baseline/scoring/metrics.json), [baseline disagreements](../artifacts/test/baseline/scoring/disagreements.jsonl), [final scores](../artifacts/test/final/scoring/metrics.json), [final disagreements](../artifacts/test/final/scoring/disagreements.jsonl) and [replay instructions](../README.md#reproduce-the-held-out-evaluation).
+
+## Future work
+
+In a separate development experiment, I would compare the current amount rules with a method that matches captions to amounts in the same table column. I would track false positives on documents with repeated totals and check that improved recall does not reduce precision. The frozen results above would stay unchanged. An independent evaluation would require fresh held-out data.

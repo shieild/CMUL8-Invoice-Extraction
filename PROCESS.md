@@ -1,8 +1,8 @@
-# CMUL8 · INV-CDIP dataset preparation
+# CMUL8 invoice extraction work log
 
 ## Scope and sources
 
-This log covers dataset preparation, the frozen split, development-only annotation exploration, the first OCR baseline and one postal-box experiment. OCR and evaluation began only in the baseline section below. No solution freeze, Label Studio work or test run has taken place.
+This chronological log covers dataset preparation through development, manual review, solution freeze, held-out evaluation and submission checks. Status statements inside dated entries describe that stage. See the [submission checklist](SUBMISSION.md) for remaining work.
 
 The source is [Salesforce's INV-CDIP release](https://github.com/salesforce/inv-cdip/tree/80a7c2cfb6838f4a02d04257444b528837d6fda9) by Gao et al., *Field Extraction from Forms with Unlabeled Data* (2022). Its [download script](https://github.com/salesforce/inv-cdip/blob/80a7c2cfb6838f4a02d04257444b528837d6fda9/download_data.py) maps the **labeled** option to `test_set.txt`. That file supplies our entire population. Our 150 test IDs are a new assignment split. The unlabeled list and corpus were never fetched. The [release terms](https://github.com/salesforce/inv-cdip#license) say CC BY-NC 4.0 for the dataset and refer readers to [UCSF's separate copyright guidance](https://www.industrydocuments.ucsf.edu/help/copyright/) for underlying documents. Keep the scans and annotations private.
 
@@ -218,7 +218,7 @@ The first two commands created the trial once. Use the validation, score check a
 
 **Time and issue log.** 11:54:54–12:00:12 IST, about 5 minutes 18 seconds of assisted wall time through implementation commit `dd3ad02`, excluding this closing entry and results commit. An initial trace safety check detected the project author email in terminal output and stopped the export. After masking it, I verified the paired events and saved the redacted snapshot.
 
-## 23 December 2026 ? Development improvements
+## 23 December 2026 · Development improvements
 
 I used the saved PO Box experiment as the control so each trial changed one thing. I kept the original baseline in the [full comparison](reports/improvements.md). All runs used the same 200 development invoices, 296 pages, 664 reference occurrences and 0.50 joint overlap threshold. I checked the split fingerprint and used only development PDFs and references. No test run, review or final freeze.
 
@@ -230,9 +230,9 @@ I ran `extract --trial NAME` followed by `score --trial NAME` for all nine names
 
 I selected refined_200 for development because it had the highest value and joint F1 (58.03% and 52.01%). It took 4.04 seconds for extraction using cached OCR. The two lost values, remaining errors and all isolated results are recorded in the report. Commit d152503 preserves the rules, schemas, tests and trial outputs. The original artifacts and frozen split have no Git differences from 19b20a3.
 
-Assisted wall time was about 15 minutes 3 seconds across 12:09:12?12:21:12 and 15:42:15?15:45:18 IST, including background validation. This excludes the intervening gap and closing Git checks. OCR time is included. A [redacted trace excerpt](agent_traces/improvements.jsonl) preserves genuine attempts.
+Assisted wall time was about 15 minutes 3 seconds across 12:09:12 to 12:21:12 and 15:42:15 to 15:45:18 IST, including background validation. This excludes the intervening gap and closing Git checks. OCR time is included. A [redacted trace excerpt](agent_traces/improvements.jsonl) preserves genuine attempts.
 
-## 23 December 2026 ? Label Studio setup
+## 23 December 2026 · Label Studio setup
 
 Plan and scope. Prepare the improved development predictions for offline human review. Keep the original predictions unchanged, no manual decisions by the agent, no test access or solution freeze.
 
@@ -244,21 +244,21 @@ The label check command verified all saved images and all 532 pixel conversions.
 
 Implementation commit 40f63b1 contains the integration, configuration, import data, schemas and tests. [Redacted session excerpt](agent_traces/label-studio.jsonl). Assisted wall time from 15:46:51 to 15:55:48 IST was about 8 minutes 57 seconds through this entry, excluding final Git checks. Next the user reviews the suggested pages, captures permitted evidence and exports full JSON. No human evidence was created during setup.
 
-## 23 December 2026 ? Human review export, round 1
+## 23 December 2026 · Human review export, round 1
 
 The reviewer submitted nine development pages across seven invoices. The browser retained extensionless downloads in temporary storage. I recovered the latest matching original to ignored data/review.json. I ran the [review and check-review commands](label_studio/REVIEW.md#after-your-manual-review) for artifacts/review/round_01. The archived export matches the recovered download byte for byte. The changes reproduce exactly. Of 21 suggestions, 16 were retained, four changed and one was removed. Eight new regions brought the total to 28. Task 2 includes a removal and addition. Task 7 has a box-only change.
 
 Task 5 has two date regions, including 1995-23-05, and lost the invoice number. The saved OCR reads 23 MAY 95 beside DATE and 1504500 beside INVOICE #. I left the human annotation unchanged for manual recheck. A subsequent export must use a new directory. Screenshot preparation remains separate. Assisted processing and verification from 18:16:24 to 18:17:17 IST excludes the user's manual review and earlier download recovery.
 
-## 23 December 2026 ? Review revision
+## 23 December 2026 · Review revision
 
 I checked the saved Task 5 annotation against the development scan. The reviewer restored 1504500 and both date occurrences now read 1995-05-23. The lower INVOICE AMOUNT still has no total_amount box. I left all decisions to the reviewer. I exported nine submitted tasks via the local project JSON export endpoint to data/review-round-02.json. Only Task 5's results changed. I ran the documented label review and check-review commands with artifacts/review/round_02. All checks passed. Relative to the original predictions there are 16 unchanged regions, four corrections, one removal and nine additions. The first export is preserved. Verification from 18:28:07 to 18:28:43 IST excludes human review time.
 
-## 23 December 2026 ? Task 5 total and third review export
+## 23 December 2026 · Task 5 total and third review export
 
 The first check at 21:45 IST found no submitted total. I verified the updated Task 5 submission at 21:52 IST. It added a total_amount region over the printed invoice amount at the bottom. The human string 29375 normalizes to 29375.00. The exported text is unchanged. I downloaded the nine submitted development pages using the local JSON export endpoint. I ran the documented label review command on data/review-round-03.json with --output artifacts/review/round_03 and ran label check-review on that directory. The log reproduced exactly. All 30 earlier decisions remain and the one new region brings the count to 31. The previous rounds remain available. Verification took 38 seconds through this entry, excluding the earlier login check and human review time. Captioned screenshot evidence remains a separate step.
 
-## 24 December 2026 ? Screenshot evidence
+## 24 December 2026 · Screenshot evidence
 
 I resumed from commit 200c1d3 to organize the actual Label Studio screenshots and compare them to round 3. I found 22 full screenshots and excluded an unreadable 4 by 4 pixel capture at 17:54:56. I used local Tesseract to read screenshot text, inspected page layouts and compared the values, IDs and pixel coordinates with the saved change records. The [caption guide](evidence/label_studio/README.md) explains the selected examples. Task 5's last screenshot predates the new total and Task 6 shows an earlier date. I kept those images as history. Tasks 1, 2, 3, 4 and 8 cover loading, accepting, removing, editing text and boxes, and adding a missing field.
 
@@ -266,13 +266,13 @@ I ran `python -m uv run --locked python scripts/review_gallery.py --source "$HOM
 
 Assisted time from 11:06:18 to 11:10:16 IST was 238 seconds before closing checks. [Session excerpt](agent_traces/review-evidence.jsonl). Next, resolve screenshot sharing permissions before public submission and check solution readiness separately. The solution remains unfrozen. No test data was accessed.
 
-## 24 December 2026 ? Pre-test freeze
+## 24 December 2026 · Pre-test freeze
 
 Started at 11:16:02 IST. The user selected the existing refined_200 method with no further tuning. The [freeze configuration](artifacts/solution_freeze.json) records both methods, shared OCR, exact fields, model identity, normalization, confidence and scoring decisions and source hashes. Its introducing commit is the solution freeze. I added explicit manifest-based test routing and separate output locations. During development replay I restored accidentally omitted version imports and renamed a local counter that conflicted with the new manifest selector. Both failures occurred before freezing.
 
 I ran uv lock --check, scripts/check_split.py, unit discovery, the private gallery check, label check-review on round_03 and validate plus score --check for the original development run and --trial refined_200. The split passed with 350 unique IDs and 203 groups. All 23 tests passed. All 296 development pages, 22 screenshots and nine reviewed pages verified. Development proposals and scores reproduced exactly for both methods. The screenshot files remain private pending permission. The demonstration is pending. Only split metadata was used for routing checks. I did not access held-out PDFs or reference files in this stage. Next, commit this freeze, process the test PDFs once for both methods, commit both prediction sets, then score.
 
-## 24 December 2026 ? Frozen evaluation and results
+## 24 December 2026 · Frozen evaluation and results
 
 All times are IST. Git records the following order.
 
