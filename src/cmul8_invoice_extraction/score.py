@@ -1,9 +1,9 @@
-"""Score saved development predictions without calling OCR or generating candidates."""
+"""Score saved predictions without calling OCR or generating candidates."""
 import argparse
 from collections import Counter, defaultdict
 import json
 
-from .common import (CLEAN_OCR, CLEAN_VERSION, DATA, DEV, FIELDS, LABELS, SPLIT_COMMIT,
+from .common import (CLEAN_OCR, CLEAN_VERSION, DATA, documents, variant, FIELDS, LABELS, SPLIT_COMMIT,
                      SPLIT_SHA, VERSION, add_variant_args, digest, ocr_dir, prediction_dir,
                      read_lines, save_json, save_lines, version_for)
 from .extract import normalize
@@ -22,9 +22,9 @@ def iou(a, b):
     return intersection / (area(a) + area(b) - intersection)
 
 
-def references(doc, first_page):
-    if doc not in DEV:
-        raise ValueError("Development references only")
+def references(doc, first_page, test=False):
+    if doc not in documents(test):
+        raise ValueError("Reference outside selected split")
     annotation = json.loads((DATA / "annotation" / f"{doc}.json").read_bytes())
     h, w, _ = json.loads(annotation["image_dims"])
     sx, sy = first_page["width"]/w, first_page["height"]/h
@@ -100,9 +100,10 @@ def summarize(counts):
     return {mode: metrics(counts, mode) for mode in ("value", "joint")}
 
 
-def load_predictions(exclude_po_box=False, trial=None):
-    target = prediction_dir(exclude_po_box, trial)
-    source = ocr_dir(trial)
+def load_predictions(exclude_po_box=False, trial=None, test=False):
+    docs = documents(test)
+    target = prediction_dir(exclude_po_box, trial, test)
+    source = ocr_dir(trial, test)
     run = json.loads((source / "run.json").read_bytes())
     if run["version"] != (CLEAN_VERSION if source == CLEAN_OCR else VERSION):
         raise ValueError("Wrong OCR variant")
@@ -112,7 +113,7 @@ def load_predictions(exclude_po_box=False, trial=None):
     if (exclude_po_box or trial) and info["ocr_sha256"] != run["ocr_sha256"]:
         raise ValueError("Unexpected OCR fingerprint for experiment")
     if (run["manifest_commit"], run["manifest_sha256"], run["split"]) != (
-        SPLIT_COMMIT, SPLIT_SHA, "development"
+        SPLIT_COMMIT, SPLIT_SHA, "test" if test else "development"
     ):
         raise ValueError("Unexpected split provenance")
     if digest(source / "ocr.jsonl") != run["ocr_sha256"]:
@@ -121,13 +122,13 @@ def load_predictions(exclude_po_box=False, trial=None):
         if digest(target / name) != info["sha256"][name]:
             raise ValueError(f"Modified {name}")
     records = list(read_lines(target / "extractions.jsonl"))
-    if [row["id"] for row in records] != list(DEV):
-        raise ValueError("Expected every development document once in manifest order")
+    if [row["id"] for row in records] != list(docs):
+        raise ValueError("Expected each document once in manifest order")
     selected = {}
     for p in read_lines(target / "proposals.jsonl"):
         if p["version"] != info["version"]:
             raise ValueError("Proposal version mismatch")
-        if p["id"] not in DEV or p["field"] not in FIELDS:
+        if p["id"] not in docs or p["field"] not in FIELDS:
             raise ValueError("Unknown document or field")
         key = p["id"], p["field"]
         if p["selected"]:
@@ -141,26 +142,27 @@ def load_predictions(exclude_po_box=False, trial=None):
     return run, info, records, selected
 
 
-def evaluate(exclude_po_box=False, trial=None):
-    run, info, records, selected = load_predictions(exclude_po_box, trial)
-    first = {p["id"]: p for p in read_lines(ocr_dir(trial) / "ocr.jsonl") if p["page"] == 1}
+def evaluate(exclude_po_box=False, trial=None, test=False):
+    docs = documents(test)
+    run, info, records, selected = load_predictions(exclude_po_box, trial, test)
+    first = {p["id"]: p for p in read_lines(ocr_dir(trial, test) / "ocr.jsonl") if p["page"] == 1}
     totals = defaultdict(Counter)
     breakdown = defaultdict(Counter)
-    documents = Counter()
+    group_counts = Counter()
     reasons = Counter()
     disagreements = []
-    sizes = Counter(r["group_id"] for r in DEV.values())
+    sizes = Counter(r["group_id"] for r in docs.values())
     for row in records:
         doc = row["id"]
-        meta = DEV[doc]
+        meta = docs[doc]
         categories = ["single_page" if int(meta["pages"]) == 1 else "multi_page",
                       "singleton" if sizes[meta["group_id"]] == 1 else "linked"]
-        documents.update(categories)
+        group_counts.update(categories)
         page = first[doc]
         if page["error"]:
             # Still count failed documents. Use reference dimensions when page 1 failed.
             page = {"width": 1, "height": 1, "words": []}
-        refs = references(doc, page)
+        refs = references(doc, page, test)
         errors = []
         for field in FIELDS:
             counts, error = compare(field, selected.get((doc, field)), refs[field], page["words"])
@@ -173,14 +175,14 @@ def evaluate(exclude_po_box=False, trial=None):
         disagreements.append({"id": doc, "disagreements": errors})
 
     results = {
-        "version": info["version"], "split": "development", "iou_threshold": IOU_THRESHOLD,
+        "version": info["version"], "split": run["split"], "iou_threshold": IOU_THRESHOLD,
         "manifest_commit": SPLIT_COMMIT, "manifest_sha256": SPLIT_SHA,
         "prediction_sha256": info["sha256"], "scored": len(records),
         **{key: run[key] for key in ("attempted", "completed", "failed", "ocr_seconds", "peak_gpu_memory_mib")},
         "extraction_seconds": info["extraction_seconds"],
         "per_field": {field: summarize(c) for field, c in totals.items()},
         "micro": summarize(sum(totals.values(), Counter())),
-        "breakdown": {k: {"documents": documents[k], **summarize(c)} for k, c in breakdown.items()},
+        "breakdown": {k: {"documents": group_counts[k], **summarize(c)} for k, c in breakdown.items()},
         "diagnostic_counts": dict(reasons),
     }
     return results, disagreements
@@ -191,8 +193,13 @@ def main():
     add_variant_args(parser)
     parser.add_argument("--check", action="store_true", help="Compare with saved scores, without writing")
     args = parser.parse_args()
-    results, disagreements = evaluate(args.exclude_po_box, args.trial)
-    target = prediction_dir(args.exclude_po_box, args.trial) / "scoring"
+    postal, trial, test = variant(args)
+    if test:
+        # Verify both saved outputs before opening the first test reference.
+        from .common import FINAL
+        load_predictions(False, None if trial else FINAL, True)
+    results, disagreements = evaluate(postal, trial, test)
+    target = prediction_dir(postal, trial, test) / "scoring"
     if args.check:
         if (results != json.loads((target / "metrics.json").read_bytes()) or
                 disagreements != list(read_lines(target / "disagreements.jsonl"))):

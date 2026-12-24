@@ -10,7 +10,7 @@
       ]
     },
     "split": {
-      "const": "development"
+      "enum": ["development", "test"]
     },
     "manifest_sha256": {
       "type": "string",

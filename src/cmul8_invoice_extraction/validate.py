@@ -1,11 +1,11 @@
-"""Validate the saved development files without a PDF, model or annotation."""
+"""Validate the saved files without a PDF, model or annotation."""
 import argparse
 from collections import Counter, defaultdict
 import json
 
 from jsonschema import Draft202012Validator
 
-from .common import DEV, FEATURES, FIELDS, ROOT, add_variant_args, ocr_dir, prediction_dir, read_lines, url
+from .common import documents, variant, FEATURES, FIELDS, ROOT, add_variant_args, ocr_dir, prediction_dir, read_lines, url
 from .extract import extract, union
 from .improvements import padded
 from .score import load_predictions
@@ -43,14 +43,16 @@ def check_proposal(p, page, trial=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     add_variant_args(parser)
+    parser.add_argument("--predictions-only", action="store_true")
     args = parser.parse_args()
-    postal, trial = args.exclude_po_box, args.trial
-    target = prediction_dir(postal, trial)
-    ocr = ocr_dir(trial)
+    postal, trial, test = variant(args)
+    docs = documents(test)
+    target = prediction_dir(postal, trial, test)
+    ocr = ocr_dir(trial, test)
     chosen = json.loads((ROOT / "artifacts/chosen_fields.json").read_bytes())
     schema("chosen_fields").validate(chosen)
     require(len(set(FIELDS)) == 5, "Duplicate field or reference label")
-    run, info, records, selected = load_predictions(postal, trial)
+    run, info, records, selected = load_predictions(postal, trial, test)
     schema("run").validate(run)
     schema("predictions").validate(info)
     page_schema, record_schema, proposal_schema = map(schema, ("ocr_page", "extraction", "proposal"))
@@ -65,12 +67,12 @@ def main():
             failed.append(page)
         for word in page.get("words", []):
             check_box(word["box"], page)
-    expected = [(d, i+1) for d, row in DEV.items() for i in range(int(row["pages"]))]
-    require(list(pages) == expected, "OCR must cover all development pages in order")
+    expected = [(d, i+1) for d, row in docs.items() for i in range(int(row["pages"]))]
+    require(list(pages) == expected, "OCR must cover all manifest pages in order")
     require(failed == list(read_lines(ocr / "errors.jsonl")), "Page error log mismatch")
     n_failed = len({p["id"] for p in failed})
     require((run["attempted"], run["completed"], run["failed"]) ==
-            (len(DEV), len(DEV)-n_failed, n_failed), "OCR run counts disagree")
+            (len(docs), len(docs)-n_failed, n_failed), "OCR run counts disagree")
 
     ids = set()
     proposals = defaultdict(list)
@@ -85,19 +87,22 @@ def main():
         record_schema.validate(record)
         doc = record["id"]
         require(record["fileurl"] == url(doc), "Source mismatch")
-        source = [pages[doc, i+1] for i in range(int(DEV[doc]["pages"]))]
+        source = [pages[doc, i+1] for i in range(int(docs[doc]["pages"]))]
         # Replay the cheap rules to detect missing candidates or changed rankings.
         replay = extract(doc, source, exclude_po_box=postal, trial=trial)
         require(replay == (record, proposals[doc]), f"Rule replay differs for {doc}")
 
+    if args.predictions_only:
+        print(f"Validated {len(records)} records, {len(pages)} pages and {len(ids)} proposals")
+        return
     report = target / "scoring"
     metrics = json.loads((report / "metrics.json").read_bytes())
     schema("metrics").validate(metrics)
     require(metrics["version"] == info["version"], "Score version mismatch")
     require(metrics["prediction_sha256"] == info["sha256"], "Scores refer to different outputs")
-    require(metrics["scored"] == len(DEV), "Scored document count")
+    require(metrics["scored"] == len(docs), "Scored document count")
     disagreements = list(read_lines(report / "disagreements.jsonl"))
-    require([d["id"] for d in disagreements] == list(DEV), "Missing or unexpected score IDs")
+    require([d["id"] for d in disagreements] == list(docs), "Missing or unexpected score IDs")
     error_schema = schema("disagreements")
     reasons = Counter()
     for doc in disagreements:

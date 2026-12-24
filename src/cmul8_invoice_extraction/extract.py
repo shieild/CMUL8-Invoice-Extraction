@@ -7,7 +7,7 @@ from itertools import groupby
 import re
 import time
 
-from .common import (DEV, FIELDS, POSTAL_VERSION, VERSION, add_variant_args, digest,
+from .common import (FIELDS, POSTAL_VERSION, VERSION, add_variant_args, digest, documents, variant,
                      ocr_dir, prediction_dir, read_lines, save_json, save_lines, url, version_for)
 
 KEYS = {
@@ -155,17 +155,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     add_variant_args(parser)
     args = parser.parse_args()
-    postal, trial = args.exclude_po_box, args.trial
-    target = prediction_dir(postal, trial)
-    source = ocr_dir(trial)
+    postal, trial, test = variant(args)
+    docs = documents(test)
+    target = prediction_dir(postal, trial, test)
+    source = ocr_dir(trial, test)
     target.mkdir(parents=True, exist_ok=True)
     start = time.perf_counter()
     records, proposals = [], []
     groups = groupby(read_lines(source / "ocr.jsonl"), key=lambda row: row["id"])
-    for expected, (doc, group) in zip(DEV, groups, strict=True):
+    for expected, (doc, group) in zip(docs, groups, strict=True):
         pages = list(group)
-        if doc != expected or [p["page"] for p in pages] != list(range(1, int(DEV[doc]["pages"])+1)):
-            raise ValueError("Missing or unexpected development pages")
+        if doc != expected or [p["page"] for p in pages] != list(range(1, int(docs[doc]["pages"])+1)):
+            raise ValueError("Missing or unexpected manifest pages")
         record, candidates = extract(doc, pages, exclude_po_box=postal, trial=trial)
         records.append(record)
         proposals.extend(candidates)

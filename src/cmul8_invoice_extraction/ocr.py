@@ -1,4 +1,4 @@
-"""Render each development page and save English Tesseract words in reading order."""
+"""Render each manifest page and save English Tesseract words in reading order."""
 import argparse
 from functools import partial
 import os
@@ -13,8 +13,8 @@ import pymupdf
 import tesserocr as tess
 from PIL import Image
 
-from .common import (CLEAN_OCR, CLEAN_VERSION, DATA, DEV, ROOT, RUN, SPLIT_COMMIT, SPLIT_SHA, VERSION,
-                     digest, save_json, save_lines)
+from .common import (CLEAN_OCR, CLEAN_VERSION, DATA, ROOT, TEST_ROOT, RUN, SPLIT_COMMIT, SPLIT_SHA, VERSION,
+                     digest, documents, save_json, save_lines)
 
 MODEL = ROOT / "data/tessdata/eng.traineddata"
 REV = "87416418657359cb625c412a48b6e1d6d41c29bd"
@@ -64,8 +64,8 @@ def recognize(api, page, clean=False):
     return {"width": pix.width, "height": pix.height, "words": words}
 
 
-def process(doc, clean=False):
-    row = DEV[doc]
+def process(doc, clean=False, test=False):
+    row = documents(test)[doc]
     path = DATA / "pdf" / f"{doc}.pdf"
     pages = [{"id": doc, "page": i+1, "error": None} for i in range(int(row["pages"]))]
     try:
@@ -90,9 +90,13 @@ def process(doc, clean=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--clean", action="store_true", help="300 dpi with smoothing and Otsu thresholding")
-    clean = parser.parse_args().clean
-    target = CLEAN_OCR if clean else RUN
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--test", action="store_true", help="Shared frozen test OCR")
+    group.add_argument("--clean", action="store_true", help="300 dpi with smoothing and Otsu thresholding")
+    args = parser.parse_args()
+    clean = args.clean
+    docs = documents(args.test)
+    target = TEST_ROOT / "ocr" if args.test else (CLEAN_OCR if clean else RUN)
     os.environ["OMP_THREAD_LIMIT"] = "1"
     setup()
     target.mkdir(parents=True, exist_ok=True)
@@ -102,7 +106,7 @@ def main():
 
     def results():
         with ProcessPoolExecutor(max_workers=WORKERS) as pool:
-            for n, pages in enumerate(pool.map(partial(process, clean=clean), DEV), 1):
+            for n, pages in enumerate(pool.map(partial(process, clean=clean, test=args.test), docs), 1):
                 errors.extend(p for p in pages if p["error"])
                 yield from pages
                 if n % 20 == 0:
@@ -112,13 +116,13 @@ def main():
     save_lines(target / "errors.jsonl", errors)
     failed = len({p["id"] for p in errors})
     save_json(target / "run.json", {
-        "version": CLEAN_VERSION if clean else VERSION, "split": "development", "manifest_sha256": SPLIT_SHA,
+        "version": CLEAN_VERSION if clean else VERSION, "split": "test" if args.test else "development", "manifest_sha256": SPLIT_SHA,
         "manifest_commit": SPLIT_COMMIT, "started_utc": started, "dpi": CLEAN_DPI if clean else DPI,
         "tesseract": tess.tesseract_version().splitlines()[0], "language": "eng",
         "model_commit": REV, "model_sha256": MODEL_SHA, "psm": 3, "oem": 1,
         "python": sys.version.split()[0], "pymupdf": version("pymupdf"),
         "tesserocr": version("tesserocr"), "workers": WORKERS, "peak_gpu_memory_mib": 0,
-        "attempted": len(DEV), "completed": len(DEV)-failed, "failed": failed,
+        "attempted": len(docs), "completed": len(docs)-failed, "failed": failed,
         "ocr_seconds": round(time.perf_counter()-start, 3), "ocr_sha256": digest(target / "ocr.jsonl"),
     })
 

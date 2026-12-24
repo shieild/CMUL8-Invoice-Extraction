@@ -1,0 +1,49 @@
+{
+  "manifest_commit": "70f5ad4c386235446ff071fc05b455c0b6046afd",
+  "manifest_sha256": "0c679e408e4a6b3f776eb64ea143fb1de6cb61b65de3297e5ef50a24ab815c35",
+  "fields": [
+    "invoice_date",
+    "invoice_number",
+    "total_amount",
+    "amount_due",
+    "purchase_order"
+  ],
+  "baseline": "tesseract-rules-v1",
+  "final": "rules-v2-refined_200",
+  "trial": "refined_200",
+  "ocr": {
+    "dpi": 200,
+    "tesseract": "tesseract 5.5.4",
+    "language": "eng",
+    "model_commit": "87416418657359cb625c412a48b6e1d6d41c29bd",
+    "model_sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+    "psm": 3,
+    "oem": 1,
+    "python": "3.11.18",
+    "pymupdf": "1.28.2",
+    "tesserocr": "2.13.0",
+    "workers": 6
+  },
+  "rendering": "PyMuPDF grayscale, no alpha, all pages. Shared OCR. No image cleanup.",
+  "model": "tessdata_fast English 4.00.00alpha:eng:synth20170629, 385807 reported weights, Apache-2.0",
+  "prompts": [],
+  "confidence": "OCR confidence recorded only. No threshold or learned ranker.",
+  "selection": "One answer per field. Rank by page then cost then word span. Original baseline without address exclusion. Final uses refined_200 unchanged, including postal filter, weight rules, nearby text, repeat search and 20 percent box margin.",
+  "normalization": "extract.normalize as frozen. US numeric dates, recognized dates as YYYY-MM-DD, decimal amounts to cents, uppercase identifiers with whitespace and leading # removed.",
+  "scoring": "score.compare and score.metrics as frozen. One-to-one normalized equality per field and document. Joint additionally requires page equality and IoU >= 0.50 against page 1 references. Wrong value costs incorrect and missed. Missing chosen label means absent. Unknown reference value stops scoring.",
+  "iou_threshold": 0.5,
+  "source_sha256": {
+    "artifacts/chosen_fields.json": "49290a8ef578f0dfa36fd3ee1a81d5b8ee83d904f6a281497f67843654b56195",
+    "uv.lock": "01fa8e215be65f4a0b77860f62da1a17095a2ce63e824e08f595c5eb3ad993d5",
+    "pyproject.toml": "c6e2d510034ad559b9fbea6fb2cff8473c7ce59a069015a0632a06aef84cd237",
+    ".python-version": "49a506dd32096b010d75205acf3430c9ae6c40351888129499e5a5e487126c93",
+    "src/cmul8_invoice_extraction/__init__.py": "400f580024c0e4a38025f2fbe2838d2c86c477c74aea38faf8f5b3c68b10301a",
+    "src/cmul8_invoice_extraction/common.py": "485a5b97205f59473c55115b3f4469114a5222a99a8f95ff461d58417d35a627",
+    "src/cmul8_invoice_extraction/extract.py": "4659cbd86a5a95fa4c5cbb3475ed2479671e6fc9ce6e2efcb65f26c2dc6dd484",
+    "src/cmul8_invoice_extraction/improvements.py": "69dfb4f197d0d3a05ddf0bc2fc74c7c497c4d4fcef5826f1d0d9c9056bf5ed7b",
+    "src/cmul8_invoice_extraction/label.py": "bdd688e6bb7028559bba83d1328737473d67a3e4b9cb5b9f97f963e60698bc3c",
+    "src/cmul8_invoice_extraction/ocr.py": "be8467e69a0236b912c96fb6ab427ae5375cee14bdd5400807dda90c226f5e94",
+    "src/cmul8_invoice_extraction/score.py": "5495d9ba755f8af514f919bff1173fbbe390a49951ebfa54cdfb668adb8cc2b3",
+    "src/cmul8_invoice_extraction/validate.py": "fd04d42e2a5d51d598c925c8506b075f5d34e7fca0b7742662e623c1817beb28"
+  }
+}

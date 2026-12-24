@@ -1,4 +1,4 @@
-"""Shared paths, frozen development allowlist and file formats."""
+"""Shared paths, frozen split allowlists and file formats."""
 import csv
 import hashlib
 import json
@@ -8,6 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data/inv-cdip"
 RUN = ROOT / os.getenv("CMUL8_RUN_DIR", "artifacts/development/baseline_v1")
+TEST_ROOT = ROOT / os.getenv("CMUL8_TEST_DIR", "artifacts/test")
+FINAL = "refined_200"
 VERSION = "tesseract-rules-v1"
 POSTAL_VERSION = "tesseract-rules-v1-no-po-box"
 TRIALS = RUN.with_name(RUN.name + "_trials")
@@ -35,11 +37,19 @@ FIELDS = tuple(LABELS.values())
 
 def add_variant_args(parser):
     group = parser.add_mutually_exclusive_group()
+    group.add_argument("--test", choices=("baseline", "final"), help="Run one frozen test method")
     group.add_argument("--exclude-po-box", action="store_true")
     group.add_argument("--trial", choices=FEATURES, help="Development trial on top of the postal filter")
 
 
-def ocr_dir(trial):
+def variant(args):
+    trial = FINAL if args.test == "final" else args.trial
+    return args.exclude_po_box, trial, bool(args.test)
+
+
+def ocr_dir(trial, test=False):
+    if test:
+        return TEST_ROOT / "ocr"
     return CLEAN_OCR if trial and "clean" in FEATURES[trial] else RUN
 
 
@@ -49,8 +59,12 @@ def version_for(exclude_po_box, trial):
     return POSTAL_VERSION if exclude_po_box else VERSION
 
 
-def prediction_dir(exclude_po_box, trial=None):
+def prediction_dir(exclude_po_box, trial=None, test=False):
     """Keep each experiment's predictions separate from the saved baseline."""
+    if test:
+        if exclude_po_box or trial not in (None, FINAL):
+            raise ValueError("Only the two frozen methods are available for testing")
+        return TEST_ROOT / ("final" if trial else "baseline")
     if trial:
         return TRIALS / trial
     return RUN.with_name(RUN.name + "_no_po_box") if exclude_po_box else RUN
@@ -60,7 +74,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def development():
+def _partitions():
     # Check the exact reviewed bytes before trusting any ID or path.
     manifest = ROOT / "splits/manifest.csv"
     if digest(manifest) != SPLIT_SHA:
@@ -71,10 +85,18 @@ def development():
     test = {r["document_id"] for r in rows if r["split"] == "test"}
     if len(rows) != 350 or len(dev) != 200 or len(test) != 150 or test.intersection(dev):
         raise ValueError("Invalid development/test partition")
-    return dev
+    return dev, {r["document_id"]: r for r in rows if r["split"] == "test"}
 
 
-DEV = development()
+DEV, TEST = _partitions()
+
+
+def documents(test=False):
+    return TEST if test else DEV
+
+
+def development():
+    return DEV
 
 
 def url(doc):

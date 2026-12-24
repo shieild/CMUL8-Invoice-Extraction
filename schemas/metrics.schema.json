@@ -19,7 +19,7 @@
       ]
     },
     "split": {
-      "const": "development"
+      "enum": ["development", "test"]
     },
     "iou_threshold": {
       "const": 0.5
