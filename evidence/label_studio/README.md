@@ -2,15 +2,49 @@
 
 On 23 December 2026 the reviewer checked nine pages from seven development invoices. The [caption index](captures.csv) lists 22 original screenshots, task and page IDs, review stages and SHA-256 file fingerprints. The [original tasks](../../label_studio/tasks.json), [reviewed export](../../artifacts/review/round_03/export.json) and [change log](../../artifacts/review/round_03/changes.jsonl) show exactly which regions changed. Each time below is the local time in the screenshot filename.
 
-## Suggested demonstration order
+## Five review examples
 
-| Action | Task and page | Captures | What the viewer can verify |
-|---|---|---|---|
-| Load and accept | 1 · lfdl0024 p1 | 16:26:25 → 16:30:44 | Four suggestions appear on the invoice. The submitted view shows 04074. All four region IDs, values and boxes remain unchanged. |
-| Reject and replace | 2 · kgpj0035 p1 | 16:34:50 → 16:36:18 → 16:41:16 | The reviewer removes 408 and then boxes 171200 under Invoice No. The middle image shows the removal before submission. The new box has its own ID. |
-| Correct text and size | 3 · hzpn0004 p1 | 16:46:29 → 16:51:02 | The reviewer expands the box to include the missing prefix and changes 96-01 to CBH 96-01. The region ID stays the same. |
-| Add a missed field | 4 · gmfh0118 p1 | 16:59:32 → 17:01:58 | Two suggestions become three when the reviewer draws a new total box and enters 2851.75. |
-| Move the box and correct the total | 8 · fsyl0189 p1 | 17:57:10 → 18:02:04 | The selected amount moves from 0.10 in the table to 45715.00 lower down. The same box ID now starts at (1370, 1522) instead of (1258, 1084). |
+These comparisons show the field and region panels from 11 original screenshots. The gallery adds the headings, task IDs, document IDs, page numbers and capture times (IST). It excludes scans, thumbnails, account details and browser controls. Click an image to enlarge it. The captions combine what is visible with the saved region records. The original captures and the public comparisons have different file hashes.
+
+### Task 1 · lfdl0024 p1 - Load and accept
+
+16:26:25 → 16:30:44
+
+The Regions list shows four suggestions. The submitted view shows 04074. All four region IDs, values and boxes remain unchanged.
+
+![Task 1 · lfdl0024 p1 - Load and accept](panels/task-1.png)
+
+### Task 2 · kgpj0035 p1 - Reject and replace
+
+16:34:50 → 16:36:18 → 16:41:16
+
+The reviewer removes 408 and then boxes 171200 under Invoice No. The middle image shows the removal before submission. The new box has its own ID.
+
+![Task 2 · kgpj0035 p1 - Reject and replace](panels/task-2.png)
+
+### Task 3 · hzpn0004 p1 - Correct text and size
+
+16:46:29 → 16:51:02
+
+The reviewer expands the box to include the missing prefix and changes 96-01 to CBH 96-01. The region ID stays the same.
+
+![Task 3 · hzpn0004 p1 - Correct text and size](panels/task-3.png)
+
+### Task 4 · gmfh0118 p1 - Add a missed field
+
+16:59:32 → 17:01:58
+
+Two suggestions become three when the reviewer draws a new total box and enters 2851.75.
+
+![Task 4 · gmfh0118 p1 - Add a missed field](panels/task-4.png)
+
+### Task 8 · fsyl0189 p1 - Move the box and correct the total
+
+17:57:10 → 18:02:04
+
+The selected amount moves from 0.10 in the table to 45715.00 lower down. The same box ID now starts at (1370, 1522) instead of (1258, 1084).
+
+![Task 8 · fsyl0189 p1 - Move the box and correct the total](panels/task-8.png)
 
 ## Additional evidence and limitations
 
@@ -23,7 +57,7 @@ The nine tasks covered 21 original suggestions. The reviewer retained 16, correc
 
 ## View and verify
 
-Open `data/review-evidence/index.html` locally. Click an image for full size. The gallery and scans stay outside Git because permission to redistribute the underlying pages has not been established. The repository contains captions and hashes only. For submission, include permitted screenshots alongside their captions once permission is confirmed. The private gallery is available for local review.
+The public panels alone cannot show whether a rectangle covers the right text on the scan. For local verification, follow [Label Studio setup and replay](../../README.md#label-studio-setup-and-replay) using the development images. Match the document and page above, then compare the proposed rectangle with the saved coordinates in the change log. On the original review computer, open `data/review-evidence/index.html` to see the full screenshots. Keep that gallery private.
 
 From the repository root, run the first command to check task identities without the images. The second requires the original files with their recorded names in the given folder. It verifies file contents and rebuilds the gallery. The third verifies the saved export and change records using the local page renders.
 

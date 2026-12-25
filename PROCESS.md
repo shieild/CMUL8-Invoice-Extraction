@@ -298,3 +298,11 @@ Assisted time from 11:27:17 to 11:34:08 IST was 6 minutes 51 seconds through thi
 ## 25 December 2026 ? Local submission preparation
 
 I rechecked the original assignment, split, saved test comparison and round 3 changes. All 23 unit tests passed. I assembled the 11 original screenshots for tasks 1, 2, 3, 4 and 8 with the indexed captions into a private, standalone HTML gallery. Each image matched the caption index hash and all 11 loaded offline in Edge. The gallery and draft submission message are under ignored data/private-handoff/. No predictions, rules or submitted reviews changed. Public sharing was deferred by request. Recording and publication remain pending. Assisted time was 15:53:01 to 15:54:00 IST through this entry.
+
+## 25 December 2026 - Public review evidence
+
+16:11 to 16:16 IST, about four minutes of evidence preparation and checks. Used a local offline browser gallery to show only the Label Studio control panels from 11 original captures across tasks 1, 2, 3, 4 and 8. Widened the visible panel after the first preview cut off some headings. Added task, page and time captions. Inspected all five comparisons for scans, thumbnails and account headers. The PNGs contain only image data and structural chunks.
+
+Ran `python -m uv run --locked python scripts/review_gallery.py --source data/review-evidence` to verify all 22 hashes and nine page identities. Ran `python -m uv run --locked python -m cmul8_invoice_extraction.label check-review --output artifacts/review/round_03` to verify 296 page renders, 532 predictions, coordinate conversions, the export and change log. The frozen files matched 9288258. No review or model results changed.
+
+The public comparisons show actions and selected values. Checking placement on a scan requires local images. No clearance was sought or assumed. The recording and its link are pending.
