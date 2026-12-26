@@ -1,25 +1,30 @@
-# CMUL8 Zoom demonstration
+# CMUL8 invoice extraction demonstration
 
-**Recording link pending.** No video has been recorded or shared yet.
+[Watch the Zoom recording on YouTube](https://youtu.be/Kb6n6Hsh8vo) ? 26 December 2026 ? approximately 27 minutes 39 seconds
 
-## Proposed 15-minute outline
+The links jump to examples in the recording. Times are rounded to sampled moments within each section.
 
-Replace these planned times with the actual recording timestamps before submission. Use the live project and explain decisions in your own words. Keep the camera and shared screen visible together.
+| Jump to | Topic and related files |
+|---|---|
+| [00:05](https://youtu.be/Kb6n6Hsh8vo?t=5s) | Assignment brief and invoice understanding task |
+| [01:20](https://youtu.be/Kb6n6Hsh8vo?t=80s) | Example PDFs and layouts, including a multipage invoice |
+| [05:05](https://youtu.be/Kb6n6Hsh8vo?t=305s) | GitHub view of [similarity pairs](../splits/similar_pairs.csv) and the [split manifest](../splits/manifest.csv) |
+| [06:20](https://youtu.be/Kb6n6Hsh8vo?t=380s) | Manifest in VS Code, with [similarity groups](../scripts/check_split.py) and pair records at 07:20 |
+| [08:50](https://youtu.be/Kb6n6Hsh8vo?t=530s) | [Five selected fields](../artifacts/chosen_fields.json) and development coverage |
+| [11:20](https://youtu.be/Kb6n6Hsh8vo?t=680s) | [Rendering and Tesseract recognition](../src/cmul8_invoice_extraction/ocr.py#L41) |
+| [12:35](https://youtu.be/Kb6n6Hsh8vo?t=755s) | [OCR output](../artifacts/development/baseline_v1/ocr.jsonl) for the development baseline |
+| [13:35](https://youtu.be/Kb6n6Hsh8vo?t=815s) | [Choosing field values](../src/cmul8_invoice_extraction/extract.py#L138) |
+| [14:35](https://youtu.be/Kb6n6Hsh8vo?t=875s) | [Baseline extraction records](../artifacts/development/baseline_v1/extractions.jsonl) and source example at 15:50 |
+| [18:35](https://youtu.be/Kb6n6Hsh8vo?t=1115s) | [Refined development trial](../artifacts/development/baseline_v1_trials/refined/extractions.jsonl) in the editor |
+| [20:35](https://youtu.be/Kb6n6Hsh8vo?t=1235s) | [Label Studio review](label_studio/README.md) with side-by-side views for lfdl0024 and then hzpn0004 |
+| [21:50](https://youtu.be/Kb6n6Hsh8vo?t=1310s) | Label Studio task list and reviewed pages |
+| [22:35](https://youtu.be/Kb6n6Hsh8vo?t=1355s) | Development output and Git history in VS Code |
+| [25:30](https://youtu.be/Kb6n6Hsh8vo?t=1530s) | [Comparing trials](../reports/improvements.md), freezing the solution and saving predictions for 150 test invoices |
+| [26:00](https://youtu.be/Kb6n6Hsh8vo?t=1560s) | Test comparison and [verification](../reports/test_comparison.md) |
+| [26:30](https://youtu.be/Kb6n6Hsh8vo?t=1590s) | [Codex assistance](../agent_traces/README.md), personal decisions and manual corrections |
 
-| Time | Show | Explain |
-|---|---|---|
-| 00:00–01:00 | [Project overview](../README.md) and [chosen fields](../artifacts/chosen_fields.json) | What a reviewer needs from an invoice and why these five fields were chosen. |
-| 01:00–02:30 | [Split](../splits/manifest.csv), [similar pairs](../splits/similar_pairs.csv) and [split check](../scripts/check_split.py) | How grouping kept visually similar invoices together and how the split was frozen. |
-| 02:30–04:00 | [Baseline exploration](../notebooks/01_ocr_baseline.py), [OCR](../src/cmul8_invoice_extraction/ocr.py) and [extraction](../src/cmul8_invoice_extraction/extract.py) | Follow one document from page rendering to OCR words, rectangles and a selected value. |
-| 04:00–05:45 | [Failure analysis](../notebooks/02_error_analysis.py), [rules](../src/cmul8_invoice_extraction/improvements.py) and [development trials](../reports/improvements.md) | Explain a postal-box error, keyword search, padding and why the slower cleaned OCR was dropped. |
-| 05:45–07:00 | [Contracts](../DATA_CONTRACTS.md), [schemas](../schemas/) and [import tasks](../label_studio/tasks.json) | Show one JSONL record, an unselected candidate, a missing value and a pixel-to-percentage conversion. |
-| 07:00–10:00 | [Review guide](label_studio/README.md), the five scan-free comparisons and [changes](../artifacts/review/round_03/changes.jsonl) | Walk through acceptance, rejection, replacing a region, correcting text and a rectangle, and adding a missed total. Compare original and saved IDs. |
-| 10:00–12:00 | [Freeze](../artifacts/solution_freeze.json), Git history, [prediction fingerprints](../artifacts/test/provenance.json), [scorer](../src/cmul8_invoice_extraction/score.py) | Show that prediction saving preceded scoring. Explain normalized matching, page checks, IoU and one-to-one matching. Run the saved comparison. |
-| 12:00–13:45 | [Held-out results](../reports/test_comparison.md) and [per-field metrics](../reports/test_comparison.csv) | Compare both methods, one regression, the limits of first-page labels and where humans must still verify proposals. |
-| 13:45–15:00 | [Work log](../PROCESS.md) and [Codex session evidence](../agent_traces/README.md) | Explain AI assistance, personal decisions, verification, remaining limitations and a future experiment. |
+## Results and reproducibility
 
-## Before sharing
+The editor shows a development trial named `refined`. The [frozen solution](../artifacts/solution_freeze.json) uses `refined_200`. The repository preserves one JSON object per line even where an example is expanded in the editor.
 
-For the review segment, enlarge each public panel comparison. Explain that scan alignment is verified locally. Keep the full screenshot gallery closed.
-
-Check that the recording shows both video and screen throughout. Close notifications and private tabs. Sign in before recording. Keep passwords, terminal history, personal folders and any material without sharing permission out of view. Test playback and access as a reviewer without your account. Replace the pending line above with the authorized recording link.
+The freeze commit was `9288258`. Both prediction sets were committed in `7974d4c` before scoring in `15335cb`. On the held-out data, value F1 rose from 51.08% to 58.50% and joint F1 from 34.29% to 50.24%. See the [full comparison](../reports/test_comparison.md) for errors and limitations, and the [data contracts](../DATA_CONTRACTS.md) for the output formats.

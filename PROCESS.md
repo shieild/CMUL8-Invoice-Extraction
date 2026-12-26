@@ -306,3 +306,9 @@ I rechecked the original assignment, split, saved test comparison and round 3 ch
 Ran `python -m uv run --locked python scripts/review_gallery.py --source data/review-evidence` to verify all 22 hashes and nine page identities. Ran `python -m uv run --locked python -m cmul8_invoice_extraction.label check-review --output artifacts/review/round_03` to verify 296 page renders, 532 predictions, coordinate conversions, the export and change log. The frozen files matched 9288258. No review or model results changed.
 
 The public comparisons show actions and selected values. Checking placement on a scan requires local images. No clearance was sought or assumed. The recording and its link are pending.
+
+## 26 December 2026 - Recording and submission checks
+
+18:32 to 18.38 IST for the recording review and repository checks. A signed-out request to YouTube returned the video title and a playable status. The local Zoom recording matched the duration. Sampled screen frames, editor headings and closing audio provided 16 navigation points. The recording exceeds the requested 15 minutes and includes account details in a browser tab and original scans. No blanket sharing clearance was established.
+
+Used a clean local clone of 37038bb with the project Python environment. All 23 unit tests passed. The split check verified 200 development and 150 test documents across 203 groups. The saved comparison matched all five fields. The gallery checker verified 22 captions across nine review pages. Checked the relative links in the recording outline. Kept local presentation edits to two Python and two JSONL files outside the documentation changes.
