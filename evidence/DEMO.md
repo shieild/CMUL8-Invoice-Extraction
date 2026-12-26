@@ -1,6 +1,6 @@
 # CMUL8 invoice extraction demonstration
 
-[Watch the Zoom recording on YouTube](https://youtu.be/Kb6n6Hsh8vo) ? 26 December 2026 ? approximately 27 minutes 39 seconds
+[Watch the Zoom recording on YouTube](https://youtu.be/Kb6n6Hsh8vo) · 26 December 2026 · approximately 27 minutes 39 seconds
 
 The links jump to examples in the recording. Times are rounded to sampled moments within each section.
 
